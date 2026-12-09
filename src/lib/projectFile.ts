@@ -19,6 +19,9 @@ import { baseName, downloadBlob } from "./download";
  * Portable project file: everything needed to reopen a project elsewhere.
  * v2 adds `source` (the raw grid + column mapping); v1 files still open and
  * get a synthetic grid built from their dataset.
+ *
+ * `app` stays "data-race" (the pre-rename name) so files saved before the
+ * Data Stage rename keep opening.
  */
 export interface ProjectFile {
   app: "data-race";
@@ -62,7 +65,7 @@ export async function saveProjectFile(): Promise<void> {
   };
   downloadBlob(
     new Blob([JSON.stringify(file)], { type: "application/json" }),
-    `${baseName(sourceName)}.datarace.json`,
+    `${baseName(sourceName)}.datastage.json`,
   );
 }
 
@@ -106,7 +109,7 @@ export async function openProjectFile(file: File): Promise<void> {
     throw new Error("That file is not valid JSON.");
   }
   if (!isProjectFile(parsed))
-    throw new Error("That file is not a Data Race project.");
+    throw new Error("That file is not a Data Stage project.");
 
   // Re-key images so a project opened twice never collides with existing assets.
   const idMap = new Map<string, string>();

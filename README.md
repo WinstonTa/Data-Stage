@@ -1,12 +1,12 @@
-# Data-Race
+# Data-Stage
 
-Interactive bar chart races for data visualization.
+Interactive data visualizations: bar chart races, friend graphs, 3D cities and code terrain.
 
-# 🏁 Data Race
+# 🏁 Data Stage
 
 > A high-performance, client-side animated bar chart race generator that transforms raw time-series CSV data into fluid, 60 FPS interactive visualizations and video exports.
 
-Data Race allows anyone to upload temporal datasets, inspect and sanitize missing readings in an interactive table editor, dynamically customize entity assets (such as flags or brand icons), preview interpolated rankings at 60 FPS, and export publication-ready assets (PNG snapshots and MP4 videos) directly within the browser—with zero server costs or external rendering farms.
+Data Stage allows anyone to upload temporal datasets, inspect and sanitize missing readings in an interactive table editor, dynamically customize entity assets (such as flags or brand icons), preview interpolated rankings at 60 FPS, and export publication-ready assets (PNG snapshots and MP4 videos) directly within the browser—with zero server costs or external rendering farms.
 
 ## ⚡ Key Features
 
@@ -89,7 +89,7 @@ src/
 
 ## 📄 CSV Format Specification
 
-Data Race reads **wide-format** CSVs: one row per entity, one column per period.
+Data Stage reads **wide-format** CSVs: one row per entity, one column per period.
 
 ```csv
 Name,Category,2000,2001,2002
@@ -138,6 +138,58 @@ Friend_ID,Friend_Username,Friend_DisplayName,Mutual_ID,Mutual_Username,Mutual_Di
 - You (the account owner) aren't in the file; the **Show me** toggle draws a
   "You" node for context without affecting any metric.
 
+## 🏙 City 3D (`/city`, experimental)
+
+A third workspace renders a city's buildings and roads as discrete, clickable
+3D entities (deck.gl over a dark MapLibre basemap). Hover highlights an entity;
+click opens a panel with its id, height/width/length, curated properties and
+raw OpenStreetMap tags.
+
+- **Presets:** Paris, Berlin, Moscow, Long Beach, Los Angeles, San Francisco and
+  Boston ship as bundled downtown snapshots (`public/cities/*.json`, ~1.2 km
+  square each). Regenerate them with `pnpm city:snapshots [id…]`.
+- **Anywhere else:** paste a Google Maps URL (`…/@lat,lng,16z`, place links,
+  `?q=`) or `lat, lng`. Areas not already loaded are fetched live (~1 km square)
+  from the public Overpass API. Short links (`maps.app.goo.gl`) can't be
+  resolved in the browser. Paste the full URL instead.
+- **Join keys:** every entity id is its OSM element (`way/123`,
+  `relation/456`), kept as text. **Entities CSV** exports one row per building
+  and road for joining other datasets.
+- Heights come from OSM `height`, else `building:levels × 3.2 m`, else a
+  per-type estimate; the panel says which.
+
+Map data © [OpenStreetMap](https://www.openstreetmap.org/copyright)
+contributors (ODbL); basemap tiles by [OpenFreeMap](https://openfreemap.org).
+
+## ⛰ Code Terrain (`/erosion`, experimental)
+
+A fourth workspace renders a repository as living 3D terrain (three.js via
+React Three Fiber). Files sit on a map laid out by folder, so top-level
+folders become islands and related files merge into ridges.
+
+- **Uplift:** each commit pushes its file up; the push decays exponentially
+  (adjustable erosion rate λ / half-life), so untouched files sink.
+- **Roughness:** bug-fix bursts tear files into dark, jagged crags with glowing
+  amber fault veins; stable, maintained files weather into smooth granite.
+- **Water table:** a translucent plane marks the relevance threshold. Files
+  that erode below it are submerged but stay clickable.
+- **Playback:** scrub or play the 12-month timeline at 1×/2×/4×. Click the
+  terrain to drop a beacon and open a drawer with the file's elevation,
+  classification, commits, churn and a commit/elevation sparkline.
+- **Data:** three bundled sample repositories (generated, deterministic), or
+  any real repo you export with git. **Import a repository…** shows the
+  commands; a history-only clone is enough (seconds even for large repos):
+
+  ```bash
+  git clone --filter=blob:none --no-checkout https://github.com/vitejs/vite.git
+  cd vite
+  git log --name-status --no-renames --format="%H%x09%at%x09%s" > vite-history.txt
+  ```
+
+  Drop `vite-history.txt` on the terrain. Fixes are read from commit subjects;
+  lockfiles, changelogs and vendored files are skipped; up to 3,000 of the
+  most-changed files are shown.
+
 ## 🚀 Getting Started
 
 ### Prerequisites
@@ -149,8 +201,8 @@ Friend_ID,Friend_Username,Friend_DisplayName,Mutual_ID,Mutual_Username,Mutual_Di
 
 ```bash
 # Clone the repository
-git clone [https://github.com/your-username/data-race.git](https://github.com/your-username/data-race.git)
-cd data-race
+git clone [https://github.com/your-username/data-stage.git](https://github.com/your-username/data-stage.git)
+cd data-stage
 
 # Install dependencies
 npm install
@@ -166,7 +218,7 @@ Open [http://localhost:3000](http://localhost:3000) to launch the workspace.
 
 ## 🎥 Export Architecture: How In-Browser MP4 Works
 
-Unlike traditional screen-recording methods that drop frames when the computer stutters, Data Race uses a **headless deterministic stepping loop**:
+Unlike traditional screen-recording methods that drop frames when the computer stutters, Data Stage uses a **headless deterministic stepping loop**:
 
 1. Playback is paused and decoupled from the system clock.
 2. The engine steps forward by exact frame increments ($\Delta t = \frac{1}{60\text{ s}}$).

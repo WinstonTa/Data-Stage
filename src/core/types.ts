@@ -1,5 +1,5 @@
 /**
- * Shared data model for Data Race.
+ * Shared data model for the Data Stage bar race.
  *
  * Everything in `src/core` is pure TypeScript with no DOM or React imports so
  * the same code runs on the main thread (preview) and inside the export worker.

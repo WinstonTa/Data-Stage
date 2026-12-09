@@ -37,7 +37,7 @@ export function Workspace() {
       <header className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-4">
           <div>
-            <h1 className="text-xl font-semibold tracking-tight">Data Race</h1>
+            <h1 className="text-xl font-semibold tracking-tight">Data Stage</h1>
             <p className="text-muted-foreground text-sm">
               {sourceName
                 ? `Editing ${sourceName}`
