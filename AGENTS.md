@@ -8,7 +8,7 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 
 <!-- END:nextjs-agent-rules -->
 
-# Data Race — project rules
+# Data Stage — project rules
 
 Read `docs/HANDOFF.md` first: it has the architecture, a full repo map, locked
 product decisions, and known gotchas. Don't re-explore the tree to find things.

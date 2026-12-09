@@ -18,6 +18,6 @@ export function baseName(fileName: string): string {
       .replace(/\.[^.]+$/, "")
       .toLowerCase()
       .replace(/[^a-z0-9]+/g, "-")
-      .replace(/^-+|-+$/g, "") || "data-race"
+      .replace(/^-+|-+$/g, "") || "data-stage"
   );
 }

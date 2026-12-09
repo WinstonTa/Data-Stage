@@ -15,4 +15,4 @@
   `<video>` / `createImageBitmap` to validate.
 - Stop any static server on `out/` before `pnpm build` (Windows EBUSY).
 - Persistent memory for this project lives in
-  `~/.claude/projects/D--08-Projects-Programming-Data-Race-Data-Race/memory/`.
+  `~/.claude/projects/D--08-Projects-Programming-Data-Stage-Data-Stage/memory/`.

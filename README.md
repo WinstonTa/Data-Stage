@@ -1,12 +1,12 @@
-# Data-Race
+# Data-Stage
 
-Interactive bar chart races for data visualization.
+Interactive data visualizations: bar chart races, friend graphs, 3D cities and code terrain.
 
-# 🏁 Data Race
+# 🏁 Data Stage
 
 > A high-performance, client-side animated bar chart race generator that transforms raw time-series CSV data into fluid, 60 FPS interactive visualizations and video exports.
 
-Data Race allows anyone to upload temporal datasets, inspect and sanitize missing readings in an interactive table editor, dynamically customize entity assets (such as flags or brand icons), preview interpolated rankings at 60 FPS, and export publication-ready assets (PNG snapshots and MP4 videos) directly within the browser—with zero server costs or external rendering farms.
+Data Stage allows anyone to upload temporal datasets, inspect and sanitize missing readings in an interactive table editor, dynamically customize entity assets (such as flags or brand icons), preview interpolated rankings at 60 FPS, and export publication-ready assets (PNG snapshots and MP4 videos) directly within the browser—with zero server costs or external rendering farms.
 
 ## ⚡ Key Features
 
@@ -89,7 +89,7 @@ src/
 
 ## 📄 CSV Format Specification
 
-Data Race reads **wide-format** CSVs: one row per entity, one column per period.
+Data Stage reads **wide-format** CSVs: one row per entity, one column per period.
 
 ```csv
 Name,Category,2000,2001,2002
@@ -161,6 +161,24 @@ raw OpenStreetMap tags.
 Map data © [OpenStreetMap](https://www.openstreetmap.org/copyright)
 contributors (ODbL); basemap tiles by [OpenFreeMap](https://openfreemap.org).
 
+## ⛰ Code Terrain (`/erosion`, experimental)
+
+A fourth workspace renders a repository as living 3D terrain (three.js via
+React Three Fiber). Files sit on a map laid out by folder, so top-level
+folders become islands and related files merge into ridges.
+
+- **Uplift:** each commit pushes its file up; the push decays exponentially
+  (adjustable erosion rate λ / half-life), so untouched files sink.
+- **Roughness:** bug-fix bursts tear files into dark, jagged crags with glowing
+  amber fault veins; stable, maintained files weather into smooth granite.
+- **Water table:** a translucent plane marks the relevance threshold. Files
+  that erode below it are submerged but stay clickable.
+- **Playback:** scrub or play the 12-month timeline at 1×/2×/4×. Click the
+  terrain to drop a beacon and open a drawer with the file's elevation,
+  classification, commits, churn and a commit/elevation sparkline.
+- **Data:** three bundled sample repositories (generated, deterministic). Live
+  GitHub ingestion is planned but not in v1.
+
 ## 🚀 Getting Started
 
 ### Prerequisites
@@ -172,8 +190,8 @@ contributors (ODbL); basemap tiles by [OpenFreeMap](https://openfreemap.org).
 
 ```bash
 # Clone the repository
-git clone [https://github.com/your-username/data-race.git](https://github.com/your-username/data-race.git)
-cd data-race
+git clone [https://github.com/your-username/data-stage.git](https://github.com/your-username/data-stage.git)
+cd data-stage
 
 # Install dependencies
 npm install
@@ -189,7 +207,7 @@ Open [http://localhost:3000](http://localhost:3000) to launch the workspace.
 
 ## 🎥 Export Architecture: How In-Browser MP4 Works
 
-Unlike traditional screen-recording methods that drop frames when the computer stutters, Data Race uses a **headless deterministic stepping loop**:
+Unlike traditional screen-recording methods that drop frames when the computer stutters, Data Stage uses a **headless deterministic stepping loop**:
 
 1. Playback is paused and decoupled from the system clock.
 2. The engine steps forward by exact frame increments ($\Delta t = \frac{1}{60\text{ s}}$).

@@ -1,6 +1,6 @@
 "use client";
 
-import { Building2, ChartBarBig, Waypoints } from "lucide-react";
+import { Building2, ChartBarBig, Mountain, Waypoints } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { cn } from "@/lib/utils";
@@ -9,9 +9,15 @@ const LINKS = [
   { href: "/", label: "Bar race", icon: ChartBarBig },
   { href: "/graph", label: "Friend graph", icon: Waypoints },
   { href: "/city", label: "City 3D", icon: Building2, experimental: true },
+  {
+    href: "/erosion",
+    label: "Code terrain",
+    icon: Mountain,
+    experimental: true,
+  },
 ];
 
-/** Switch between the bar-race, friend-graph and city workspaces. */
+/** Switch between the bar-race, friend-graph, city and terrain workspaces. */
 export function AppNav() {
   const pathname = usePathname();
   const active = (href: string) =>

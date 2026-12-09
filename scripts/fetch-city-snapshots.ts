@@ -30,7 +30,7 @@ async function query(ql: string, label: string): Promise<OverpassResponse> {
       method: "POST",
       headers: {
         "Content-Type": "application/x-www-form-urlencoded",
-        "User-Agent": "DataRace-CityPoC/0.1 (snapshot script)",
+        "User-Agent": "DataStage-CityPoC/0.1 (snapshot script)",
       },
       body: new URLSearchParams({ data: ql }),
     });

@@ -14,7 +14,7 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Data Race",
+  title: "Data Stage",
   description:
     "Turn a CSV into an animated bar chart race, right in your browser.",
 };

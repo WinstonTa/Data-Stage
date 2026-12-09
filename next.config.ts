@@ -1,7 +1,7 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  // Data Race is a fully client-side app; ship it as static HTML/JS.
+  // Data Stage is a fully client-side app; ship it as static HTML/JS.
   output: "export",
   images: { unoptimized: true },
 };

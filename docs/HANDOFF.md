@@ -1,10 +1,10 @@
-# Data Race — Handoff Brief
+# Data Stage — Handoff Brief
 
-_Last updated 2026-10-04. Read this before touching code; it replaces an hour of repo spelunking._
+_Last updated 2026-12-09. Read this before touching code; it replaces an hour of repo spelunking._
 
 ## 1. What this is
 
-**Data Race** is a client-only web app: drop a wide-format CSV → confirm/fix the column mapping and edit cells in a table → preview an animated bar chart race at 60 fps on a 16:9 canvas → export a 1080p **MP4 (H.264 via WebCodecs)** or **PNG**. No backend, no server rendering; it ships as a Next.js static export (`out/`) and deploys to Vercel.
+**Data Stage** (renamed from Data Race on 2026-12-09) is a client-only web app: drop a wide-format CSV → confirm/fix the column mapping and edit cells in a table → preview an animated bar chart race at 60 fps on a 16:9 canvas → export a 1080p **MP4 (H.264 via WebCodecs)** or **PNG**. No backend, no server rendering; it ships as a Next.js static export (`out/`) and deploys to Vercel.
 
 The MVP is **feature-complete and verified** (see §6). Remaining work is polish, deployment, and whatever new features Winston asks for.
 
@@ -12,26 +12,30 @@ A second, independent workspace lives at **`/graph`** (added 2026-10-03, branch 
 
 A third, **experimental** workspace lives at **`/city`** (added 2026-10-04, branch `experiment/city_entity_3D`): a deck.gl 3D city where every OpenStreetMap building and road is a discrete, pickable entity with a string id (`way/123`) for downstream joins. 7 bundled downtown snapshots + live Overpass fetch for pasted Google Maps URLs / coordinates; inspection panel; Entities CSV export. Session-only state, no persistence.
 
+A fourth, **experimental** workspace lives at **`/erosion`** ("Code terrain", added 2026-12-09, branch `experiment/semantic_erosion`, built from `experiment/city_entity_3D`): a repository rendered as 3D terrain with three.js / React Three Fiber. Commits lift files, exponential decay erodes them below a translucent relevance water table, bug-fix churn tears them into crags. Three bundled, generated sample repos; timeline playback; click-to-inspect with a beacon and sparkline drawer. Session-only.
+
 ## 2. Locked product decisions (do not re-litigate)
 
-| Topic        | Decision                                                                                                                                                                                                                                                                                                                                                                                                  |
-| ------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| CSV input    | **Wide only**: one row per entity, one column per period. Long/tidy format is out of scope. Header row / name / category / period columns are auto-guessed and user-mappable (branch `fix/data_input`, 2026-09-15).                                                                                                                                                                                       |
-| Time axis    | Uniform per period; headers are raw string labels (no date parsing).                                                                                                                                                                                                                                                                                                                                      |
-| Speed        | `secondsPerPeriod` (default 0.5 s). Total length = (periods − 1) × spp.                                                                                                                                                                                                                                                                                                                                   |
-| Motion       | Smooth: lerp **value and rank** between keyframes.                                                                                                                                                                                                                                                                                                                                                        |
-| Missing data | **Last-value retention.** Entity is absent until its first non-null value, then holds the last known value through gaps to the end.                                                                                                                                                                                                                                                                       |
-| Colors       | Palette per entity; a `Category` column makes entities share a color. All overridable in the table.                                                                                                                                                                                                                                                                                                       |
-| Chrome       | Title, subtitle, big period label, value labels, source/caption line.                                                                                                                                                                                                                                                                                                                                     |
-| Top N        | Configurable (3–25), default 10. Horizontal bars only.                                                                                                                                                                                                                                                                                                                                                    |
-| Export       | PNG + MP4 at **1080p, 30 or 60 fps**. No 4K, no audio.                                                                                                                                                                                                                                                                                                                                                    |
-| Browsers     | Chrome/Edge primary. WebCodecs-without-H.264 → WebM/VP9 fallback. No WebCodecs → notice. Preview + PNG work everywhere.                                                                                                                                                                                                                                                                                   |
-| Persistence  | Single auto-saved project in IndexedDB + `.datarace.json` save/open. No multi-project gallery.                                                                                                                                                                                                                                                                                                            |
-| Video lib    | `mediabunny` (successor to `mp4-muxer`). Never `captureStream`/`MediaRecorder`.                                                                                                                                                                                                                                                                                                                           |
-| Table lib    | Plain `<table>` + click-to-edit cells, 50 rows/page, no virtualisation dep. TanStack Table was dropped (v9 API rewrite).                                                                                                                                                                                                                                                                                  |
-| Grid model   | The raw CSV grid + `ColumnMapping` are the source of truth (persisted, in project file v2); `Dataset` is derived via `buildDataset`.                                                                                                                                                                                                                                                                      |
-| City 3D      | Separate `/city` route, experimental ("Beta" tab). Entities = OSM `building` ways/multipolygons + `highway` ways (15 road classes); id = `way/<n>` / `relation/<n>` **string**. Presets (Paris, Berlin, Moscow, Long Beach, LA, SF, Boston) are bundled ±600 m snapshots; anything else is a live ±500 m Overpass fetch. Basemap = OpenFreeMap dark (no key). Joins = Entities CSV export only (no metric import yet). Session-only zustand store, no IDB. deck.gl + MapLibre, not Three.js. |
-| Friend graph | Separate `/graph` route. Input is a Discord **edge list** (`Friend_ID…Mutual_DisplayName`); wide-only applies to the bar race only. Sigma.js v3 + graphology. Ego (account owner) excluded from metrics; "Show me" adds a visual-only node. Min-degree slider is visibility-only (metrics on the full graph). Auto-saved to IDB key `data-race-graph`; exports = PNG of the view + metrics CSV. No video. |
+| Topic        | Decision                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| CSV input    | **Wide only**: one row per entity, one column per period. Long/tidy format is out of scope. Header row / name / category / period columns are auto-guessed and user-mappable (branch `fix/data_input`, 2026-09-15).                                                                                                                                                                                                                                                                                    |
+| Time axis    | Uniform per period; headers are raw string labels (no date parsing).                                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| Speed        | `secondsPerPeriod` (default 0.5 s). Total length = (periods − 1) × spp.                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| Motion       | Smooth: lerp **value and rank** between keyframes.                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| Missing data | **Last-value retention.** Entity is absent until its first non-null value, then holds the last known value through gaps to the end.                                                                                                                                                                                                                                                                                                                                                                    |
+| Colors       | Palette per entity; a `Category` column makes entities share a color. All overridable in the table.                                                                                                                                                                                                                                                                                                                                                                                                    |
+| Chrome       | Title, subtitle, big period label, value labels, source/caption line.                                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| Top N        | Configurable (3–25), default 10. Horizontal bars only.                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
+| Export       | PNG + MP4 at **1080p, 30 or 60 fps**. No 4K, no audio.                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
+| Browsers     | Chrome/Edge primary. WebCodecs-without-H.264 → WebM/VP9 fallback. No WebCodecs → notice. Preview + PNG work everywhere.                                                                                                                                                                                                                                                                                                                                                                                |
+| Naming       | App renamed **Data Race → Data Stage** (UI, metadata, package, docs). Kept on purpose so saved data survives: IDB names (`data-race`, `data-race-assets`, persist keys `data-race-project` / `data-race-graph`) and the project file's `app: "data-race"` id. Saves now download as `.datastage.json`; old `.datarace.json` files still open. The GitHub repo is still `WinstonTa/Data-Race`.                                                                                                          |
+| Persistence  | Single auto-saved project in IndexedDB + `.datastage.json` save/open. No multi-project gallery.                                                                                                                                                                                                                                                                                                                                                                                                        |
+| Video lib    | `mediabunny` (successor to `mp4-muxer`). Never `captureStream`/`MediaRecorder`.                                                                                                                                                                                                                                                                                                                                                                                                                        |
+| Table lib    | Plain `<table>` + click-to-edit cells, 50 rows/page, no virtualisation dep. TanStack Table was dropped (v9 API rewrite).                                                                                                                                                                                                                                                                                                                                                                               |
+| Grid model   | The raw CSV grid + `ColumnMapping` are the source of truth (persisted, in project file v2); `Dataset` is derived via `buildDataset`.                                                                                                                                                                                                                                                                                                                                                                   |
+| City 3D      | Separate `/city` route, experimental ("Beta" tab). Entities = OSM `building` ways/multipolygons + `highway` ways (15 road classes); id = `way/<n>` / `relation/<n>` **string**. Presets (Paris, Berlin, Moscow, Long Beach, LA, SF, Boston) are bundled ±600 m snapshots; anything else is a live ±500 m Overpass fetch. Basemap = OpenFreeMap dark (no key). Joins = Entities CSV export only (no metric import yet). Session-only zustand store, no IDB. deck.gl + MapLibre, not Three.js.           |
+| Code terrain | Separate `/erosion` route, experimental. **v1 = bundled snapshots only** (3 generated repos, ~200 files, 12-month window + 90 days of earlier history); live GitHub ingestion deferred (unauthenticated API = 60 req/h and commit lists carry no per-file data). three.js + R3F + drei, not deck.gl. Layout = nested squarified treemap by folder. Height normalised by the all-time peak (no rescaling while scrubbing). Session-only zustand store. Built phase by phase with review between phases. |
+| Friend graph | Separate `/graph` route. Input is a Discord **edge list** (`Friend_ID…Mutual_DisplayName`); wide-only applies to the bar race only. Sigma.js v3 + graphology. Ego (account owner) excluded from metrics; "Show me" adds a visual-only node. Min-degree slider is visibility-only (metrics on the full graph). Auto-saved to IDB key `data-race-graph`; exports = PNG of the view + metrics CSV. No video.                                                                                              |
 
 ## 3. Tech stack
 
@@ -43,6 +47,7 @@ A third, **experimental** workspace lives at **`/city`** (added 2026-10-04, bran
 - **react-dropzone**, **Vitest 5**, Prettier (+ tailwind plugin), ESLint (next config)
 - Friend graph: **graphology** (+ `-communities-louvain`, `-metrics`, `-layout`, `-layout-forceatlas2`), **sigma 3**, `@sigma/node-border` (bridge rings), `@sigma/export-image` (PNG)
 - City 3D: **deck.gl 9.4** (`@deck.gl/core`, `/layers`, `/react`, `/widgets` — the last is a required peer of `/react`), **maplibre-gl 5** (NOT 6, see §7 #23) via **react-map-gl 8** (`react-map-gl/maplibre`); **tsx** (dev) runs the snapshot script
+- Code terrain: **three 0.187**, **@react-three/fiber 9**, **@react-three/drei 10** (+ `@types/three`)
 - **pnpm 12**, deploy target Vercel
 
 ## 4. Architecture in one picture
@@ -73,7 +78,7 @@ A third, **experimental** workspace lives at **`/city`** (added 2026-10-04, bran
 ## 5. Repository map
 
 ```
-Data-Race/
+Data-Stage/
 ├── AGENTS.md / CLAUDE.md        Agent instructions (this file is linked from there)
 ├── docs/HANDOFF.md              ← you are here
 ├── README.md                    User-facing docs (CSV format, scripts, browser support)
@@ -148,6 +153,22 @@ Data-Race/
     │   │   │                    underground (layer<0) footprints skipped
     │   │   ├── selection.ts     toSelectedView(entity), indexEntities(cities), osmUrl(id)
     │   │   └── entitiesCsv.ts   entitiesToGrid(cities) → Grid (deduped by id)
+    │   ├── erosion/             ★ Code terrain, pure + tested (no three). Internal imports relative.
+    │   │   ├── types.ts         RepoFileNode {x,z ∈ [0,1], commitHistory sorted, churnScore, lifecycle?},
+    │   │   │                    RepoSnapshot, SimulationParams (+DEFAULT: λ = ln2/30 per day, water 0.14),
+    │   │   │                    GeologicalClass, FileStates, TerrainFrameData (grids row-major, sample
+    │   │   │                    (c, r) at (c/(res−1), r/(res−1)); volatilityMap = [volatility, recency])
+    │   │   ├── elevation.ts     rawElevationAt (Σ w·e^(−λΔt), λ per day), peakRawElevation (exact, at
+    │   │   │                    commit times), displayHeight (sediment 0.05 + γ 0.6), recency, volatility,
+    │   │   │                    computeChurnScore (fix share + burstiness), classify, GEOLOGICAL_LABELS
+    │   │   ├── terrainBuilder.ts TerrainRasterizer (precomputed Gaussian footprints, p = 4 norm blend,
+    │   │   │                    σ = 0.75/√n), TerrainEngine (frame(T, λ) reuses buffers; lastFrame;
+    │   │   │                    peakFor(λ) cached), timeAt(snapshot, u)
+    │   │   ├── layout.ts        layoutRepoTree(paths) → positions + DirectoryRegion[]; squarify;
+    │   │   │                    clusterOf (parent cut to 2 levels); hashString (FNV-1a)
+    │   │   ├── inspect.ts       inspectFile(file, T, λ, peak, water), fileSeries (weekly buckets + heights)
+    │   │   ├── pick.ts          sampleGrid (bilinear), marchHeightfield (step + bisect), nearestFile
+    │   │   └── space.ts         TERRAIN_SIZE 100, MAX_HEIGHT 22, SEA_FLOOR 0.03, heightToY, map↔world
     │   ├── graph/               ★ Friend graph, pure + tested
     │   │   ├── types.ts         FriendNode/FriendEdge/GraphData (ids are STRINGS), NodeMetrics,
     │   │   │                    CommunityInfo, GraphSummary, GraphAnalysis, nodeLabel()
@@ -184,6 +205,8 @@ Data-Race/
     │   │                        skipHydration). Session-only: analysis, selectedId, focusNonce
     │   │                        (camera → node), layoutNonce (re-run layout), layoutRunning.
     │   ├── usePlaybackStore.ts  t (period units), playing, speed. NOT persisted.
+    │   ├── useErosionStore.ts   Code terrain, session-only: snapshotId, u (0–1), playing, speed (1/2/4),
+    │   │                        params, selectedFileId, camera {preset, nonce}; togglePlay restarts at end
     │   ├── useCityStore.ts      City 3D, session-only: cities{id→CityData}, order, presetId, status,
     │   │                        selectedId, camera {center, zoom?, bearing?, pitch?, nonce}.
     │   └── useAssetStore.ts     bitmaps: Map<imageId, ImageBitmap> (renderer input) +
@@ -215,6 +238,9 @@ Data-Race/
     │   │                        buildSampleCsv(), SAMPLE_FILE_NAME, SAMPLE_SETTINGS
     │   ├── sampleFriendGraph.ts Deterministic fictional Discord export: 61 friends, 5 groups,
     │   │                        4 planted bridges, 4 isolates; buildSampleFriendCsv()
+    │   ├── erosionSnapshots.ts  3 generated repos (default-monorepo, high-churn-microservices,
+    │   │                        legacy-decay): seeded per-file lifecycles (evergreen, standard, volcanic,
+    │   │                        eroding, emerging, dormant); getErosionSnapshot(id) memoized
     │   └── cityPresets.ts       CITY_PRESETS (7 cities: id, area, center, zoom, bearing, halfSizeM),
     │                            DEFAULT_CITY_ID ("san-francisco"), snapshotUrl(id)
     │
@@ -286,12 +312,28 @@ Data-Race/
         │   ├── CityInspectionPanel.tsx  Glass drawer: kind badge, copy-id, physical tiles,
         │   │                    properties, <details> All OSM tags, OSM link
         │   └── ViewportControls.tsx  Zoom ±, reset north/tilt, 2D/3D
+        ├── erosion/             Code terrain workspace (route src/app/erosion/page.tsx)
+        │   ├── ErosionWorkspace.tsx  Client boundary (`dark`, h-dvh); ErosionCanvas is ssr:false; HUD on top
+        │   ├── ErosionCanvas.tsx R3F <Canvas flat>: lights, terrain, water, beacon, picker, CameraRig
+        │   │                    (OrbitControls + eased preset flights), dev-only `window.__erosion`
+        │   ├── ErosionTerrain.tsx / WaterTable.tsx  Meshes; store changes via subscribe (no re-render)
+        │   ├── resources.ts     TerrainResources / WaterResources: three objects mutated per frame live
+        │   │                    here (React Compiler forbids mutating useMemo values in components)
+        │   ├── shaders.ts       GLSL: texelFetch displacement + ridged-noise crags; dFdx/dFdy faceted
+        │   │                    normals; silt/sand/granite/snow/basalt + amber veins; water ripples + grid
+        │   ├── scene.ts         Colours, light, fog, CAMERA_PRESETS, terrainEngineFor(id) (shared cache)
+        │   ├── TerrainPicker.tsx Click (≤5 px move) → ray → marchHeightfield → nearest file; SelectionBeacon
+        │   ├── ErosionHUD.tsx   Controls (snapshot, λ as log half-life, water, exaggeration), legend,
+        │   │                    playback bar (play, scrubber, date, 1/2/4×, camera presets)
+        │   ├── FileInspector.tsx Drawer: cluster badge, class, elevation, commits, churn, last commit, sparkline
+        │   ├── useErosionPlayback.ts  rAF loop (30 s per window at 1×), Space / ←→ / Esc
+        │   └── format.ts        Dates (UTC), relative time, class colours
         └── export/
             └── ExportDialog.tsx Tabs: Video (probe plan → fps select → progress/cancel → download)
                                  and PNG snapshot (current t).
 ```
 
-**Tests** (`pnpm test`, 128 passing; `core/city/{geoParsers,osm}.test.ts` cover URL formats, OSM parsing, rings, CSV): `core/parser/*.test.ts` (grid, columnMapping, buildDataset, chartReadyGrid, parseWideCsv, parseNumber), `core/timeline/timeline.test.ts`, `core/render/textCache.test.ts`, `core/graph/{parseEdgeList,metrics}.test.ts`. Pattern: pure functions with fixture data; parser tests inject `idFactory` for deterministic ids.
+**Tests** (`pnpm test`, 179 passing; `core/erosion/*.test.ts` + `data/erosionSnapshots.test.ts` cover decay maths, splatting, layout, picking, inspection and the sample lifecycles; `core/city/{geoParsers,osm}.test.ts` cover URL formats, OSM parsing, rings, CSV): `core/parser/*.test.ts` (grid, columnMapping, buildDataset, chartReadyGrid, parseWideCsv, parseNumber), `core/timeline/timeline.test.ts`, `core/render/textCache.test.ts`, `core/graph/{parseEdgeList,metrics}.test.ts`. Pattern: pure functions with fixture data; parser tests inject `idFactory` for deterministic ids.
 
 ## 6. Verified so far (2026-09-13, Chrome via the in-app browser)
 
@@ -306,6 +348,8 @@ Data-Race/
 **2026-10-03, friend graph (Chrome via the in-app browser, sample data):** analysis recovers all 5 planted groups (modularity 0.69) and flags the planted bridges; click/search/top-list/table selection opens the drawer and centres the camera with non-neighbours dimmed; click stage deselects; synthetic drag moves + pins a node without selecting it; min-degree 5 → 34 of 61 shown with the summary unchanged; repulsion change re-runs layout; Show me adds the You node + spokes; reload restores graph, positions, settings and colours without re-layout; PNG (1407×1223) and Metrics CSV (header + 61 rows, 18-digit ids intact) captured via a `URL.createObjectURL` hook; `/` ↔ `/graph` round trips leave one Sigma instance and no errors; the static `out/` build runs the analysis worker and the FA2 blob worker. **Not verified:** a real Discord export at scale (~1000 friends).
 
 **2026-10-04, City 3D (Chrome via the in-app browser):** SF renders on load (898 buildings / 688 roads); hover + click select a building (panel shows tagged height, properties, OSM tags; fill turns blue) and a road (width/length/class); Escape and close deselect; all 7 presets load and fly; Google URL `@37.7749,-122.4194,16z` live-fetches Civic Center from Overpass in ~2 s (862 buildings); a pasted point inside a loaded area flies with zero Overpass calls; invalid text / short link show their reasons; Entities CSV = 12,894 rows = unique entities on screen across 8 areas; `/`↔`/graph`↔`/city` round trips leave 2 canvases; static `out/city.html` loads snapshot + basemap with no worker errors. Picking also verified via `__cityDeck().pickObject(s)` because the hidden pane pauses rAF. **Not verified:** Firefox/Safari, touch rotate, very dense live areas (Overpass timeouts).
+
+**2026-12-09, Code terrain (Chrome via the in-app browser):** all 3 snapshots render (130 k tris, 3 draw calls); a frame (states + 256² grid) costs ~1.1 ms in node, ~3 ms per scrub step in dev; land pixels read slate-500/600 as specified; volatile peaks show crags + amber veins; legacy-decay's old continent sinks over the year while `app/next` rises. Clicking a peak selects that file (beacon + drawer); clicking water picks the submerged file below (intended); clicking sky deselects; an orbit drag never selects; Space/Esc work; scrubbing updates the drawer; switching snapshot clears selection. `next build` emits `/erosion`. **Not verified:** real-speed playback (pane throttles rAF), Firefox/Safari, touch.
 
 **Not verified:** WebM fallback and "unsupported" notice paths (only Chrome was available); real browser download UX (downloads were intercepted in the sandbox); Vercel deploy.
 
@@ -340,6 +384,11 @@ Data-Race/
 26. **Hidden in-app browser pane pauses rAF**, so deck never resizes its canvas (stays 300×150) and screenshots time out. Use `window.__cityDeck().pickObject(s)` / `deck.props.onClick(info)` / DOM reads to verify instead.
 27. Radix `<SelectContent>` portals outside the `.dark` wrapper; it gets `className="dark"` itself so the dropdown uses dark tokens.
 
+28. **Moving the project folder breaks `node_modules` on Windows.** pnpm links are absolute junctions; after `Data Race/Data-Race` → `Data Stage/Data-Stage`, the first `pnpm <script>` wiped the virtual store and stopped on an access error. `pnpm install --frozen-lockfile` from PowerShell restores it from the local store. In Git Bash, run tools from `node_modules/.bin` if pnpm misbehaves.
+29. **Code terrain displacement is GPU-only.** The plane is flat on the CPU (`frustumCulled={false}`), so R3F's raycast can't pick peaks. `TerrainPicker` marches the camera ray against the engine's last heightmap instead (crag noise ignored, within ~2 world units).
+30. **React Compiler lint vs three.js.** Assigning to anything returned by `useMemo` (uniforms, `needsUpdate`) fails `react-hooks/immutability`; wrap such objects in a class and call methods. `useMemo` deps on the mutable engine trip `preserve-manual-memoization`; key on primitives (snapshotId, λ) instead.
+31. **Pane screenshots look washed out on dark 3D scenes.** Read actual pixels (canvas `toDataURL` → 2D canvas `getImageData`) before retuning colours. `preserveDrawingBuffer` is on for this.
+
 ## 8. Suggested next steps (not yet requested — confirm with Winston first)
 
 - Commit the uncommitted work on `feature/mvp`, open PR to `main`, deploy to Vercel.
@@ -348,6 +397,7 @@ Data-Race/
 - Table editor follow-ups: "no header row" mode; add/delete rows; virtualised rows for very large files; throttled persistence (see §7 #15); a "hide aggregates" preset for World Bank files (their `Metadata_Country_*.csv` has a blank Region for aggregates).
 - Friend graph follow-ups: test a real ~1000-friend export (betweenness + FA2 timing); community renaming; hide-isolates toggle; ego-network view (radius-1 subgraph of one friend); dark-mode canvas colours.
 - City 3D follow-ups: metrics-CSV import joined on entity id → choropleth / height-by-metric; persist last area + camera; `building:part` + roof shapes; terrain; PNG export of the view; MVT tile streaming for city-scale areas; per-city attribution of height confidence (Paris is mostly level-derived, ~30 % estimated).
+- Code terrain follow-ups: live GitHub ingestion (token field or `git log --numstat` drop-in; see the rate-limit note in §2), Web Worker rasterisation for 1,000+ files, co-change fault lines, directory label billboards (use `snapshot.directories`), optional smooth normals.
 - Playwright smoke test for the export path so regressions are caught outside a manual browser session.
 
 ## 9. Commands

@@ -52,7 +52,7 @@ export function CityWorkspace() {
         <div className="flex flex-wrap items-center gap-4">
           <div>
             <h1 className="text-xl font-semibold tracking-tight text-slate-50">
-              Data Race
+              Data Stage
             </h1>
             <p className="text-sm text-slate-400">
               City entities in 3D · buildings and roads from OpenStreetMap
