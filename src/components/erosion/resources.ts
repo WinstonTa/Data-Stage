@@ -105,7 +105,8 @@ export class TerrainResources {
       this.volTex.needsUpdate = true;
     }
     this.material.uniforms.uWaterLevel.value = waterLevel;
-    this.material.uniforms.uExaggeration.value = verticalExaggeration;
+    this.material.uniforms.uExaggeration.value =
+      verticalExaggeration * this.engine.relief;
   }
 
   dispose() {

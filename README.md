@@ -176,8 +176,19 @@ folders become islands and related files merge into ridges.
 - **Playback:** scrub or play the 12-month timeline at 1×/2×/4×. Click the
   terrain to drop a beacon and open a drawer with the file's elevation,
   classification, commits, churn and a commit/elevation sparkline.
-- **Data:** three bundled sample repositories (generated, deterministic). Live
-  GitHub ingestion is planned but not in v1.
+- **Data:** three bundled sample repositories (generated, deterministic), or
+  any real repo you export with git. **Import a repository…** shows the
+  commands; a history-only clone is enough (seconds even for large repos):
+
+  ```bash
+  git clone --filter=blob:none --no-checkout https://github.com/vitejs/vite.git
+  cd vite
+  git log --name-status --no-renames --format="%H%x09%at%x09%s" > vite-history.txt
+  ```
+
+  Drop `vite-history.txt` on the terrain. Fixes are read from commit subjects;
+  lockfiles, changelogs and vendored files are skipped; up to 3,000 of the
+  most-changed files are shown.
 
 ## 🚀 Getting Started
 

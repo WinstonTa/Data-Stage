@@ -67,6 +67,20 @@ describe("peakRawElevation", () => {
   });
 });
 
+describe("peakRawElevation quantile", () => {
+  const flat = (w: number) => ({
+    commitHistory: [{ timestamp: 0, weight: w }],
+  });
+  const files = [1, 2, 3, 4, 100].map(flat);
+  it("returns the max at 1 and interpolates files' own peaks below it", () => {
+    expect(peakRawElevation(files, LAMBDA)).toBe(100);
+    expect(peakRawElevation(files, LAMBDA, 1)).toBe(100);
+    expect(peakRawElevation(files, LAMBDA, 0.5)).toBe(3);
+    expect(peakRawElevation(files, LAMBDA, 0.625)).toBeCloseTo(3.5);
+    expect(peakRawElevation([], LAMBDA, 0.5)).toBe(0);
+  });
+});
+
 describe("displayHeight", () => {
   it("is 0 before a file exists and sediment once it has eroded away", () => {
     expect(displayHeight(5, 10, false)).toBe(0);

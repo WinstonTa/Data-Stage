@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { marchHeightfield, nearestFile, sampleGrid } from "./pick";
+import {
+  dominantFile,
+  marchHeightfield,
+  nearestFile,
+  sampleGrid,
+} from "./pick";
 
 describe("sampleGrid", () => {
   // 3×3 grid: value = col + 10·row.
@@ -50,5 +55,24 @@ describe("nearestFile", () => {
     expect(nearestFile(files, [1, 1, 1], 0.51, 0.5, 0.1)).toBe(2);
     expect(nearestFile(files, [1, 1, 0], 0.51, 0.5, 0.1)).toBe(1);
     expect(nearestFile(files, [1, 1, 1], 0.9, 0.9, 0.1)).toBe(-1);
+  });
+});
+
+describe("dominantFile", () => {
+  const files = [
+    { x: 0.5, z: 0.5 }, // tall peak
+    { x: 0.52, z: 0.5 }, // low neighbour on its flank
+    { x: 0.9, z: 0.9 },
+  ];
+  it("picks the file that raised the ground, not just the nearest", () => {
+    const h = [0.9, 0.1, 0.5];
+    expect(nearestFile(files, h, 0.515, 0.5, 0.1)).toBe(1);
+    expect(dominantFile(files, h, 0.515, 0.5, 0.02, 0.05)).toBe(0);
+    // Right on top of the low file, far enough from the peak: the low file.
+    expect(dominantFile(files, h, 0.56, 0.5, 0.01, 0.05)).toBe(1);
+  });
+  it("skips missing files and respects the range", () => {
+    expect(dominantFile(files, [0, 0.1, 0.5], 0.5, 0.5, 0.02, 0.05)).toBe(1);
+    expect(dominantFile(files, [1, 1, 1], 0.7, 0.1, 0.02, 0.05)).toBe(-1);
   });
 });

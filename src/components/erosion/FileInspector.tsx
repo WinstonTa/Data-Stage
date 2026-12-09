@@ -14,7 +14,7 @@ import { timeAt } from "@/core/erosion/terrainBuilder";
 import type { RepoFileNode } from "@/core/erosion/types";
 import { cn } from "@/lib/utils";
 import { useErosionStore } from "@/stores/useErosionStore";
-import { CLASS_COLORS, formatAgo, formatDate } from "./format";
+import { bucketLabel, CLASS_COLORS, formatAgo, formatDate } from "./format";
 import { terrainEngineFor } from "./scene";
 
 const GLASS =
@@ -160,7 +160,7 @@ function InspectorBody({ file }: { file: RepoFileNode }) {
           </span>
         ) : (
           <span className="rounded-md border border-dashed border-slate-700 px-1.5 py-0.5 text-xs text-slate-400">
-            Not created yet
+            {info.deleted ? "Deleted" : "Not created yet"}
           </span>
         )}
       </div>
@@ -196,14 +196,15 @@ function InspectorBody({ file }: { file: RepoFileNode }) {
         </div>
       ) : (
         <p className="text-sm text-slate-400">
-          First commit on {firstAt ? formatDate(firstAt) : "—"}. Scrub forward
-          to watch it rise.
+          {info.deleted && file.deletedAt !== undefined
+            ? `Deleted on ${formatDate(file.deletedAt)} after ${info.commitsToDate} commits. Scrub back to see it.`
+            : `First commit on ${firstAt ? formatDate(firstAt) : "—"}. Scrub forward to watch it rise.`}
         </p>
       )}
 
       <div className="flex flex-col gap-1">
         <div className="flex items-center justify-between text-[11px] text-slate-400">
-          <span>Weekly commits · fixes · elevation</span>
+          <span>{bucketLabel(snap.endAt - snap.startAt)}</span>
           <span className="font-mono">{formatDate(T)}</span>
         </div>
         <Sparkline series={series} u={u} waterLevel={waterLevel} />

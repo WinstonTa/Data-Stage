@@ -1,6 +1,7 @@
 import {
   classify,
   displayHeight,
+  existsAt,
   rawElevationAt,
   recencyAt,
   volatilityAt,
@@ -8,8 +9,10 @@ import {
 import type { GeologicalClass, RepoFileNode } from "./types";
 
 export interface FileInspection {
-  /** False before the file's first commit. */
+  /** False before the file's first commit and after its deletion. */
   exists: boolean;
+  /** Deleted at or before T. */
+  deleted: boolean;
   /** Normalized display height [0, 1]. */
   height: number;
   volatility: number;
@@ -30,12 +33,13 @@ export function inspectFile(
   waterLevel: number,
 ): FileInspection {
   const raw = rawElevationAt(file.commitHistory, T, decayPerDay);
-  const exists = raw.commits > 0;
+  const exists = existsAt(file, T, raw.commits);
   const height = displayHeight(raw.total, peak, exists);
   const volatility = exists ? volatilityAt(file.churnScore, raw) : 0;
   const recency = recencyAt(raw.lastAt, T, decayPerDay);
   return {
     exists,
+    deleted: file.deletedAt !== undefined && T >= file.deletedAt,
     height,
     volatility,
     recency,
@@ -80,7 +84,7 @@ export function fileSeries(
   const heights = Array.from({ length: samples }, (_, k) => {
     const T = startAt + (span * k) / (samples - 1);
     const raw = rawElevationAt(file.commitHistory, T, decayPerDay);
-    return displayHeight(raw.total, peak, raw.commits > 0);
+    return displayHeight(raw.total, peak, existsAt(file, T, raw.commits));
   });
   return { buckets, heights };
 }

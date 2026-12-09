@@ -3,17 +3,24 @@ import {
   DEFAULT_SIM_PARAMS,
   type SimulationParams,
 } from "@/core/erosion/types";
-import { DEFAULT_EROSION_SNAPSHOT_ID } from "@/data/erosionSnapshots";
+import type { RepoSnapshot } from "@/core/erosion/types";
+import {
+  DEFAULT_EROSION_SNAPSHOT_ID,
+  registerErosionSnapshot,
+  type ErosionSnapshotInfo,
+} from "@/data/erosionSnapshots";
 
 export type CameraPresetId = "overview" | "top" | "low";
 export type PlaybackSpeed = 1 | 2 | 4;
 
 /**
- * Code terrain (/erosion) state. Session-only like City 3D: the snapshots are
- * generated in code, so there is nothing worth persisting yet.
+ * Code terrain (/erosion) state. Session-only like City 3D: bundled snapshots
+ * are generated in code and imported git logs are kept for this tab only.
  */
 export interface ErosionState {
   snapshotId: string;
+  /** Repositories imported from git logs this session, oldest first. */
+  imported: ErosionSnapshotInfo[];
   /** Timeline position, 0 = window start, 1 = window end. */
   u: number;
   playing: boolean;
@@ -23,6 +30,8 @@ export interface ErosionState {
   camera: { preset: CameraPresetId; nonce: number };
 
   setSnapshot: (id: string) => void;
+  /** Register an imported snapshot and switch to it. */
+  addImported: (snapshot: RepoSnapshot) => void;
   setTime: (u: number) => void;
   setPlaying: (playing: boolean) => void;
   /** Play/pause; playing from the end restarts at the beginning. */
@@ -35,6 +44,7 @@ export interface ErosionState {
 
 export const useErosionStore = create<ErosionState>()((set) => ({
   snapshotId: DEFAULT_EROSION_SNAPSHOT_ID,
+  imported: [],
   u: 1,
   playing: false,
   speed: 1,
@@ -44,6 +54,17 @@ export const useErosionStore = create<ErosionState>()((set) => ({
 
   setSnapshot: (snapshotId) =>
     set({ snapshotId, selectedFileId: null, u: 1, playing: false }),
+  addImported: (snapshot) => {
+    registerErosionSnapshot(snapshot);
+    const { id, name, description } = snapshot;
+    set((s) => ({
+      imported: [...s.imported, { id, name, description, imported: true }],
+      snapshotId: id,
+      selectedFileId: null,
+      u: 1,
+      playing: false,
+    }));
+  },
   setTime: (u) => set({ u: Math.min(1, Math.max(0, u)) }),
   setPlaying: (playing) => set({ playing }),
   togglePlay: () =>

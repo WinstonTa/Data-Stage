@@ -58,6 +58,15 @@ describe("layoutRepoTree", () => {
     "README.md",
   ];
 
+  it("places a path that is both a file and a folder", () => {
+    const { positions } = layoutRepoTree(["docs", "docs/intro.md", "a.ts"]);
+    expect([...positions.keys()].sort()).toEqual([
+      "a.ts",
+      "docs",
+      "docs/intro.md",
+    ]);
+  });
+
   it("is deterministic", () => {
     const a = layoutRepoTree(paths);
     const b = layoutRepoTree([...paths].reverse());

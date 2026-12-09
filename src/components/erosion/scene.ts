@@ -31,6 +31,18 @@ export const CAMERA_PRESETS: Record<
 const engines = new Map<string, TerrainEngine>();
 
 /**
+ * World-space height scale: the user's exaggeration × the snapshot's relief
+ * (below 1 for large repos with narrow footprints). Everything that turns a
+ * height into y (terrain, water, slab, picking, beacon) must use this.
+ */
+export function exaggerationFor(s: {
+  snapshotId: string;
+  params: { verticalExaggeration: number };
+}) {
+  return s.params.verticalExaggeration * terrainEngineFor(s.snapshotId).relief;
+}
+
+/**
  * One engine per snapshot, shared by the terrain and (later) the inspector.
  * Its frame buffers are reused, so read them right after computing.
  */

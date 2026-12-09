@@ -14,7 +14,9 @@ import { Button } from "@/components/ui/button";
 import {
   Select,
   SelectContent,
+  SelectGroup,
   SelectItem,
+  SelectLabel,
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
@@ -28,6 +30,7 @@ import {
   type PlaybackSpeed,
 } from "@/stores/useErosionStore";
 import { FileInspector } from "./FileInspector";
+import { GitLogImportDialog } from "./GitLogImport";
 import { formatDate, halfLifeDays } from "./format";
 import { CAMERA_PRESETS } from "./scene";
 import { useErosionPlayback } from "./useErosionPlayback";
@@ -67,8 +70,10 @@ function ParamSlider({
 function ControlPanel() {
   const snapshotId = useErosionStore((s) => s.snapshotId);
   const params = useErosionStore((s) => s.params);
+  const imported = useErosionStore((s) => s.imported);
   const { setSnapshot, setParams } = useErosionStore.getState();
   const snapshot = getErosionSnapshot(snapshotId);
+  const isImported = imported.some((s) => s.id === snapshotId);
   const halfLife = halfLifeDays(params.decayPerDay);
 
   return (
@@ -86,19 +91,34 @@ function ControlPanel() {
             <SelectValue />
           </SelectTrigger>
           <SelectContent className="dark">
-            {EROSION_SNAPSHOTS.map((s) => (
-              <SelectItem key={s.id} value={s.id}>
-                {s.name}
-              </SelectItem>
-            ))}
+            {imported.length ? (
+              <SelectGroup>
+                <SelectLabel>Imported</SelectLabel>
+                {imported.map((s) => (
+                  <SelectItem key={s.id} value={s.id}>
+                    {s.name}
+                  </SelectItem>
+                ))}
+              </SelectGroup>
+            ) : null}
+            <SelectGroup>
+              {imported.length ? <SelectLabel>Samples</SelectLabel> : null}
+              {EROSION_SNAPSHOTS.map((s) => (
+                <SelectItem key={s.id} value={s.id}>
+                  {s.name}
+                </SelectItem>
+              ))}
+            </SelectGroup>
           </SelectContent>
         </Select>
         <p className="text-xs leading-snug text-slate-400">
           {snapshot.description}{" "}
           <span className="text-slate-500">
-            {snapshot.files.length} files · bundled sample
+            {snapshot.files.length.toLocaleString("en-US")} files ·{" "}
+            {isImported ? "imported git log" : "bundled sample"}
           </span>
         </p>
+        <GitLogImportDialog />
       </div>
 
       <ParamSlider

@@ -5,7 +5,7 @@ import type { Mesh } from "three";
 import { heightToY, TERRAIN_SIZE } from "@/core/erosion/space";
 import { useErosionStore, type ErosionState } from "@/stores/useErosionStore";
 import { TerrainResources } from "./resources";
-import { terrainEngineFor } from "./scene";
+import { exaggerationFor, terrainEngineFor } from "./scene";
 
 const BASE_DEPTH = 6;
 
@@ -34,7 +34,7 @@ export function ErosionTerrain() {
       resources.apply(s);
       if (base.current) {
         // Slab top sits just under the sea floor's noise.
-        const top = heightToY(0, s.params.verticalExaggeration) - 0.4;
+        const top = heightToY(0, exaggerationFor(s)) - 0.4;
         base.current.position.y = top - BASE_DEPTH / 2;
       }
     };

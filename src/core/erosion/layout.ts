@@ -152,6 +152,22 @@ export function layoutRepoTree(
       node = child;
     });
   }
+  // Over a long history a path can be both a file and a folder ("docs" the
+  // file, later "docs/intro.md"). Give the file a cell inside its folder.
+  const split = (n: TreeNode) => {
+    if (n.file && n.children.size) {
+      n.file = false;
+      n.children.set("", {
+        name: "",
+        path: n.path,
+        children: new Map(),
+        weight: 0,
+        file: true,
+      });
+    }
+    n.children.forEach(split);
+  };
+  split(root);
   const weigh = (n: TreeNode): number =>
     (n.weight = n.file
       ? 1

@@ -9,13 +9,32 @@ export const DEFAULT_RESOLUTION = 256;
 /** Kernel is cut off at this many σ. */
 const KERNEL_CUTOFF = 2.5;
 
+/** File count the look was tuned at (the bundled samples have ~200). */
+export const REFERENCE_FILE_COUNT = 200;
+
 /**
  * Gaussian σ (map units) for n files on a [0, 1]² map: about three
- * quarters of the average spacing, so neighbours overlap into ridges without blurring
- * clusters together.
+ * quarters of the average spacing, so neighbours overlap into ridges without
+ * blurring clusters together. Past the reference count it shrinks more
+ * slowly than the spacing, so large real repos (where most files sit under
+ * water) still form ridges instead of a field of needles.
  */
 export function defaultSigma(fileCount: number) {
-  return 0.75 / Math.sqrt(Math.max(1, fileCount));
+  const n = Math.max(1, fileCount);
+  if (n <= REFERENCE_FILE_COUNT) return 0.75 / Math.sqrt(n);
+  return (
+    (0.75 / Math.sqrt(REFERENCE_FILE_COUNT)) * (REFERENCE_FILE_COUNT / n) ** 0.3
+  );
+}
+
+/**
+ * Height multiplier that keeps peaks in proportion to their footprint when σ
+ * is below the reference (≤ 1; 1 for the samples). Apply it with the user's
+ * vertical exaggeration.
+ */
+export function reliefScale(sigma: number) {
+  const ref = defaultSigma(REFERENCE_FILE_COUNT);
+  return Math.min(1, Math.sqrt(sigma / ref));
 }
 
 /**
@@ -167,6 +186,8 @@ export class TerrainEngine {
     volatilityMap: Float32Array;
   };
   private last: TerrainFrameData | null = null;
+  /** See `reliefScale`. */
+  readonly relief: number;
 
   constructor(
     snapshot: RepoSnapshot,
@@ -176,13 +197,18 @@ export class TerrainEngine {
     this.rasterizer = new TerrainRasterizer(snapshot.files, opts);
     this.states = createFileStates(snapshot.files.length);
     this.grids = this.rasterizer.createOutput();
+    this.relief = reliefScale(this.rasterizer.sigma);
   }
 
   /** Normalisation peak; recomputed only when λ changes. */
   peakFor(decayPerDay: number) {
     if (decayPerDay !== this.decay) {
       this.decay = decayPerDay;
-      this.peak = peakRawElevation(this.snapshot.files, decayPerDay);
+      this.peak = peakRawElevation(
+        this.snapshot.files,
+        decayPerDay,
+        this.snapshot.peakQuantile,
+      );
     }
     return this.peak;
   }

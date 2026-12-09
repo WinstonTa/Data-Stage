@@ -6,6 +6,7 @@ import type { Mesh } from "three";
 import { heightToY, TERRAIN_SIZE } from "@/core/erosion/space";
 import { useErosionStore, type ErosionState } from "@/stores/useErosionStore";
 import { WaterResources } from "./resources";
+import { exaggerationFor } from "./scene";
 
 /**
  * The relevance water table: a translucent, gently rippling plane at the
@@ -23,7 +24,7 @@ export function WaterTable() {
       if (!mesh.current) return;
       mesh.current.position.y = heightToY(
         s.params.waterLevel,
-        s.params.verticalExaggeration,
+        exaggerationFor(s),
       );
     };
     apply(useErosionStore.getState());

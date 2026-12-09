@@ -303,6 +303,8 @@ export interface ErosionSnapshotInfo {
   id: string;
   name: string;
   description: string;
+  /** Imported from a git log this session (not a bundled sample). */
+  imported?: boolean;
 }
 
 export const EROSION_SNAPSHOTS: ErosionSnapshotInfo[] = PLANS.map(
@@ -467,6 +469,14 @@ export function buildErosionSnapshot(id: string): RepoSnapshot {
 }
 
 const cache = new Map<string, RepoSnapshot>();
+
+/**
+ * Make an imported snapshot available under its id for this session. Ids must
+ * be unique per import: engines are cached by id.
+ */
+export function registerErosionSnapshot(snapshot: RepoSnapshot) {
+  cache.set(snapshot.id, snapshot);
+}
 
 /** Memoized: the same object is returned for the same id. */
 export function getErosionSnapshot(id: string): RepoSnapshot {

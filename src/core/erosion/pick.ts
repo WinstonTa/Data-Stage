@@ -94,3 +94,38 @@ export function nearestFile(
   }
   return best;
 }
+
+/**
+ * Index of the existing file that contributes most to the terrain at (x, z):
+ * the largest height × Gaussian falloff (σ = the splat σ), within `maxDist`.
+ * In dense repos the nearest file is often a low neighbour on the flank of a
+ * peak; this picks the file that raised the ground that was clicked. −1 if
+ * none qualifies.
+ */
+export function dominantFile(
+  files: readonly { x: number; z: number }[],
+  heights: ArrayLike<number>,
+  x: number,
+  z: number,
+  sigma: number,
+  maxDist: number,
+) {
+  let best = -1;
+  let bestScore = 0;
+  const max2 = maxDist * maxDist;
+  const inv = 1 / (2 * sigma * sigma);
+  for (let i = 0; i < files.length; i++) {
+    const h = heights[i];
+    if (!(h > 0)) continue;
+    const dx = files[i].x - x;
+    const dz = files[i].z - z;
+    const d2 = dx * dx + dz * dz;
+    if (d2 > max2) continue;
+    const score = h * Math.exp(-d2 * inv);
+    if (score > bestScore) {
+      bestScore = score;
+      best = i;
+    }
+  }
+  return best;
+}

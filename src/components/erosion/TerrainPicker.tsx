@@ -3,10 +3,14 @@
 import { useFrame, useThree } from "@react-three/fiber";
 import { useEffect, useMemo, useRef } from "react";
 import { Raycaster, Vector2, type Group, type Mesh } from "three";
-import { marchHeightfield, nearestFile, sampleGrid } from "@/core/erosion/pick";
+import {
+  dominantFile,
+  marchHeightfield,
+  sampleGrid,
+} from "@/core/erosion/pick";
 import { heightToY, mapToWorld, worldToMap } from "@/core/erosion/space";
 import { useErosionStore } from "@/stores/useErosionStore";
-import { terrainEngineFor } from "./scene";
+import { exaggerationFor, terrainEngineFor } from "./scene";
 
 /** A press that moves less than this (px) is a click, not an orbit drag. */
 const CLICK_SLOP = 5;
@@ -18,7 +22,7 @@ function surfaceY(snapshotId: string, x: number, z: number) {
   const { params } = useErosionStore.getState();
   const frame = terrainEngineFor(snapshotId).lastFrame;
   const h = frame ? sampleGrid(frame.heightmap, frame.resolution, x, z) : 0;
-  return heightToY(h, params.verticalExaggeration);
+  return heightToY(h, exaggerationFor({ snapshotId, params }));
 }
 
 /**
@@ -67,11 +71,12 @@ export function TerrainPicker() {
         return;
       }
       const [x, z] = worldToMap(hit[0], hit[2]);
-      const i = nearestFile(
+      const i = dominantFile(
         engine.snapshot.files,
         frame.heights,
         x,
         z,
+        engine.rasterizer.sigma,
         engine.rasterizer.sigma * 2.5,
       );
       select(i >= 0 ? engine.snapshot.files[i].id : null);

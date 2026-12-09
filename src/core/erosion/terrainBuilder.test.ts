@@ -1,5 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { TerrainEngine, TerrainRasterizer, timeAt } from "./terrainBuilder";
+import {
+  defaultSigma,
+  REFERENCE_FILE_COUNT,
+  reliefScale,
+  TerrainEngine,
+  TerrainRasterizer,
+  timeAt,
+} from "./terrainBuilder";
 import { DAY_MS, type FileStates, type RepoSnapshot } from "./types";
 
 const RES = 65;
@@ -79,7 +86,7 @@ describe("TerrainRasterizer", () => {
     expect(volatilityMap.every((v) => v === 0)).toBe(true);
   });
 
-  it("keeps the footprint size roughly independent of file count", () => {
+  it("keeps the splat cost bounded as the file count grows", () => {
     const grid = (n: number) =>
       Array.from({ length: n * n }, (_, k) => ({
         x: ((k % n) + 0.5) / n,
@@ -87,7 +94,11 @@ describe("TerrainRasterizer", () => {
       }));
     const small = new TerrainRasterizer(grid(5)).entryCount;
     const large = new TerrainRasterizer(grid(40)).entryCount;
-    expect(large / small).toBeLessThan(2);
+    // Footprints widen past the reference count, so 64× the files costs
+    // ~3× the work, not 64×.
+    expect(large / small).toBeLessThan(4);
+    // The import cap (3,000 files) stays a few million samples per frame.
+    expect(new TerrainRasterizer(grid(55)).entryCount).toBeLessThan(4e6);
   });
 });
 
@@ -144,5 +155,25 @@ describe("TerrainEngine", () => {
     expect(late.recencies[1]).toBeGreaterThan(late.recencies[0]);
     expect(late.heightmap.length).toBe(RES * RES);
     expect(late.volatilityMap.length).toBe(RES * RES * 2);
+  });
+});
+
+describe("defaultSigma / reliefScale", () => {
+  it("is unchanged up to the reference count, then shrinks slowly", () => {
+    expect(defaultSigma(100)).toBeCloseTo(0.075);
+    expect(defaultSigma(REFERENCE_FILE_COUNT)).toBeCloseTo(
+      0.75 / Math.sqrt(REFERENCE_FILE_COUNT),
+    );
+    const big = defaultSigma(3000);
+    expect(big).toBeGreaterThan(0.75 / Math.sqrt(3000));
+    expect(big).toBeLessThan(defaultSigma(1000));
+  });
+
+  it("only lowers relief for footprints narrower than the reference", () => {
+    expect(reliefScale(defaultSigma(150))).toBe(1);
+    expect(reliefScale(defaultSigma(REFERENCE_FILE_COUNT))).toBeCloseTo(1);
+    const r = reliefScale(defaultSigma(1500));
+    expect(r).toBeGreaterThan(0.6);
+    expect(r).toBeLessThan(0.8);
   });
 });

@@ -41,6 +41,8 @@ export interface RepoFileNode {
   lastUpdatedAt: number;
   /** Sorted by timestamp, ascending. May start before the snapshot window. */
   commitHistory: CommitImpulse[];
+  /** Unix ms the file was deleted (and not re-added); gone from then on. */
+  deletedAt?: number;
   lifecycle?: FileLifecycle;
 }
 
@@ -66,6 +68,12 @@ export interface RepoSnapshot {
   endAt: number;
   files: RepoFileNode[];
   directories: DirectoryRegion[];
+  /**
+   * Heights are scaled so this quantile of the files' all-time peaks reaches
+   * full height (default 1: the single highest file). Real repositories are
+   * heavy-tailed, so imports use less.
+   */
+  peakQuantile?: number;
 }
 
 export interface SimulationParams {

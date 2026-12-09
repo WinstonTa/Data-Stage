@@ -57,23 +57,37 @@ export function rawElevationAt(
  * Highest raw elevation any file reaches at any time. Between commits E only
  * decays, so the maximum is always at a commit: walk each history once with
  * E(t_k) = E(t_{k−1}) · e^(−λ Δt) + w_k.
+ *
+ * With `quantile` < 1, returns that quantile of the files' own all-time peaks
+ * instead, so a few outliers (a package.json every release touches) don't
+ * flatten everything else; files above it are capped at full height.
  */
 export function peakRawElevation(
   files: readonly Pick<RepoFileNode, "commitHistory">[],
   decayPerDay: number,
+  quantile = 1,
 ): number {
+  const peaks: number[] = [];
   let peak = 0;
   for (const f of files) {
     let e = 0;
     let prev = 0;
+    let own = 0;
     for (const c of f.commitHistory) {
       e =
         e * Math.exp((-decayPerDay * (c.timestamp - prev)) / DAY_MS) + c.weight;
       prev = c.timestamp;
-      if (e > peak) peak = e;
+      if (e > own) own = e;
     }
+    if (own > peak) peak = own;
+    if (own > 0) peaks.push(own);
   }
-  return peak;
+  if (quantile >= 1 || !peaks.length) return peak;
+  peaks.sort((a, b) => a - b);
+  const q = clamp(quantile, 0, 1) * (peaks.length - 1);
+  const lo = Math.floor(q);
+  const hi = Math.min(peaks.length - 1, lo + 1);
+  return peaks[lo] + (peaks[hi] - peaks[lo]) * (q - lo);
 }
 
 /** Raw elevation → display height [0, 1]; 0 if the file doesn't exist yet. */
@@ -143,6 +157,13 @@ export function createFileStates(count: number): FileStates {
   };
 }
 
+/** True once the file has a commit at or before T, until it is deleted. */
+export function existsAt(file: RepoFileNode, T: number, commitsToDate: number) {
+  return (
+    commitsToDate > 0 && (file.deletedAt === undefined || T < file.deletedAt)
+  );
+}
+
 /** Fill `out` with every file's state at T. Allocation-free. */
 export function computeFileStates(
   files: readonly RepoFileNode[],
@@ -154,7 +175,7 @@ export function computeFileStates(
   for (let i = 0; i < files.length; i++) {
     const f = files[i];
     const raw = rawElevationAt(f.commitHistory, T, decayPerDay);
-    const exists = raw.commits > 0;
+    const exists = existsAt(f, T, raw.commits);
     out.heights[i] = displayHeight(raw.total, peak, exists);
     out.volatilities[i] = exists ? volatilityAt(f.churnScore, raw) : 0;
     out.recencies[i] = recencyAt(raw.lastAt, T, decayPerDay);

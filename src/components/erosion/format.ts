@@ -15,7 +15,25 @@ export function formatAgo(ms: number, now: number) {
   if (days === 0) return "same day";
   if (days < 14) return `${days} day${days === 1 ? "" : "s"} earlier`;
   if (days < 70) return `${Math.round(days / 7)} weeks earlier`;
-  return `${Math.round(days / 30)} months earlier`;
+  if (days < 730) return `${Math.round(days / 30)} months earlier`;
+  return `${Math.round(days / 365)} years earlier`;
+}
+
+/** Sparkline caption for a window split into `buckets` equal bars. */
+export function bucketLabel(windowMs: number, buckets = 52) {
+  const days = windowMs / buckets / DAY_MS;
+  const weeks = Math.round(days / 7);
+  const every =
+    days < 1.5
+      ? "Daily"
+      : days < 5
+        ? `${Math.round(days)}-day`
+        : weeks === 1
+          ? "Weekly"
+          : days < 70
+            ? `${weeks}-week`
+            : `${Math.round(days / 30.4)}-month`;
+  return `${every} commits · fixes · elevation`;
 }
 
 export const halfLifeDays = (decayPerDay: number) => Math.LN2 / decayPerDay;
