@@ -11,7 +11,10 @@
     "test:watch": "vitest",
     "format": "prettier --write .",
     "typecheck": "tsc --noEmit",
-    "city:snapshots": "tsx scripts/fetch-city-snapshots.ts"
+    "city:snapshots": "tsx scripts/fetch-city-snapshots.ts",
+    "lean:image": "docker build -t data-stage-lean:4.36.0 lean",
+    "lean:serve": "tsx scripts/lean-serve.ts",
+    "lean:record": "tsx scripts/lean-record.ts"
   },
   "dependencies": {
     "@deck.gl/core": "^9.4.0",
