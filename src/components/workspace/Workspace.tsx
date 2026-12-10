@@ -1,6 +1,7 @@
 "use client";
 
 import dynamic from "next/dynamic";
+import Link from "next/link";
 import { AppNav } from "@/components/AppNav";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { useProjectStore } from "@/stores/useProjectStore";
@@ -37,7 +38,11 @@ export function Workspace() {
       <header className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-4">
           <div>
-            <h1 className="text-xl font-semibold tracking-tight">Data Stage</h1>
+            <h1 className="text-xl font-semibold tracking-tight">
+              <Link href="/" className="hover:underline">
+                Data Stage
+              </Link>
+            </h1>
             <p className="text-muted-foreground text-sm">
               {sourceName
                 ? `Editing ${sourceName}`

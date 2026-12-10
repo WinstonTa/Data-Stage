@@ -3,7 +3,7 @@ import { ErrorBoundary } from "@/components/ErrorBoundary";
 import { GraphWorkspace } from "@/components/graph/GraphWorkspace";
 
 export const metadata: Metadata = {
-  title: "Friend graph · Data Stage",
+  title: "Friend graph",
   description:
     "Visualize a Discord friend list as a network: groups, bridges and mutual-friend metrics.",
 };

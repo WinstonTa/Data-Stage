@@ -6,7 +6,7 @@ import { usePathname } from "next/navigation";
 import { cn } from "@/lib/utils";
 
 const LINKS = [
-  { href: "/", label: "Bar race", icon: ChartBarBig },
+  { href: "/race", label: "Bar race", icon: ChartBarBig },
   { href: "/graph", label: "Friend graph", icon: Waypoints },
   { href: "/city", label: "City 3D", icon: Building2, experimental: true },
   {
@@ -20,8 +20,7 @@ const LINKS = [
 /** Switch between the bar-race, friend-graph, city and terrain workspaces. */
 export function AppNav() {
   const pathname = usePathname();
-  const active = (href: string) =>
-    href === "/" ? pathname === "/" : pathname.startsWith(href);
+  const active = (href: string) => pathname.startsWith(href);
 
   return (
     <nav className="bg-muted inline-flex rounded-lg p-1 text-sm">

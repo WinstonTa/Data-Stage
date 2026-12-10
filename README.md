@@ -212,7 +212,8 @@ npm run dev
 
 ```
 
-Open [http://localhost:3000](http://localhost:3000) to launch the workspace.
+Open [http://localhost:3000](http://localhost:3000) for the landing page; the
+workspaces live at `/race` (bar chart race), `/graph`, `/city` and `/erosion`.
 
 ---
 
