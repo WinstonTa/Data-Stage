@@ -1,90 +1,98 @@
-# Data-Stage
-
-Interactive data visualizations: bar chart races, friend graphs, 3D cities and code terrain.
-
 # 🏁 Data Stage
 
-> A high-performance, client-side animated bar chart race generator that transforms raw time-series CSV data into fluid, 60 FPS interactive visualizations and video exports.
+> Interactive data visualizations in the browser: animated bar chart races,
+> friend graphs, 3D cities and code terrain. No server, no uploads.
 
-Data Stage allows anyone to upload temporal datasets, inspect and sanitize missing readings in an interactive table editor, dynamically customize entity assets (such as flags or brand icons), preview interpolated rankings at 60 FPS, and export publication-ready assets (PNG snapshots and MP4 videos) directly within the browser—with zero server costs or external rendering farms.
+Data Stage is a client-only web app with four workspaces, switched from the
+tabs at the top of each page:
 
-## ⚡ Key Features
+| Workspace               | Route      | What it does                                                                         |
+| :---------------------- | :--------- | :----------------------------------------------------------------------------------- |
+| **Bar race**            | `/`        | Wide CSV → editable table → 60 fps animated bar chart race → 1080p MP4 or PNG export |
+| **Friend graph**        | `/graph`   | Discord friend edge list → force-directed network with groups, bridges and metrics   |
+| **City 3D** (beta)      | `/city`    | Every OpenStreetMap building and road as a clickable 3D entity with a stable id      |
+| **Code terrain** (beta) | `/erosion` | A git repository as living 3D terrain: activity lifts files, neglect erodes them     |
 
-- **Instant CSV Ingestion & Streaming:** Off-thread parsing powered by a dedicated Web Worker running `PapaParse` ensures the interface never hitches or drops frames during large uploads.
-- **Intelligent Entity Lifecycle Management:**
-  - **Last-Value Retention:** Missing intermediate time values seamlessly retain their prior known value until explicitly updated or pruned.
-  - **Smooth Exit Pruning:** Entities that leave the top tier or cease emitting data fade out gracefully with animated height and opacity transitions rather than abruptly snapping out of view.
-  - **Data Health Registry:** Entries containing zero valid metrics across the entire dataset timeline are safely filtered from the animation loop, accompanied by a non-intrusive alert table notifying the user.
-- **Custom Entity Assets & Fallbacks:** Upload custom logos, flags, or category badges directly in the tabular editor. The canvas compositor automatically clips assets into clean circular badges at the leading edge of each bar, falling back to clear typography labels if no image is present.
-- **Locked 16:9 Presentation Viewport:** Responsive, letterboxed 16:9 layout (`aspect-video`) with manual high-DPI canvas buffer scaling and an in-memory font-measurement cache to prevent text-measurement bottlenecks.
-- **Fully Deterministic Client-Side Video Export:** Generates standalone H.264 MP4 videos directly in the browser using the native **WebCodecs API** (`VideoEncoder`) multiplexed through **`mp4-muxer`**, stepping through time discretely ($\Delta t = \frac{1}{60\text{ s}}$) to eliminate dropped frames.
+Everything runs in your browser. Files you drop in never leave the machine
+(the only network calls are City 3D's map tiles and live OpenStreetMap
+fetches).
+
+## ⚡ Bar Race Features
+
+- **Messy CSVs welcome:** the table editor shows the file as uploaded,
+  guesses the header row, name column and period columns, and lets you fix
+  the mapping or edit any cell.
+- **Last-value retention:** an entity appears at its first value and holds
+  its last known value through gaps. Bars slide and re-rank smoothly, and
+  fade in and out at the edge of the top N.
+- **Data health alerts:** non-numeric cells, empty rows, duplicate names and
+  unused columns are flagged, with a shortcut to the column setup.
+- **Custom look:** title, subtitle, source line, number format, colours per
+  entity or category, corner radius, top N (3–25) and seconds per period.
+  Upload an icon per entity; it's drawn as a circular badge on the bar.
+- **Deterministic video export:** 1080p MP4 (H.264) at 30 or 60 fps,
+  rendered frame by frame in a Web Worker with WebCodecs and muxed by
+  `mediabunny`. Falls back to WebM (VP9) where H.264 encoding isn't
+  available. PNG snapshots of any moment.
+- **Auto-save:** the project (data, mapping, settings, icons) is kept in
+  IndexedDB, and can be saved and reopened as a `.datastage.json` file.
 
 ## 🏗 Architecture Overview
 
-The system is decoupled into an off-thread data processing layer, an interactive canvas loop, and a stepped video encoding worker:
-
+```
+ UI (React, 'use client')                  Core (pure TypeScript, no DOM)
+┌──────────────────────────┐   actions    ┌────────────────────────────────┐
+│ Table editor, settings,  │────────────▶ │ parser/   CSV → grid → dataset │
+│ health alerts            │              │ timeline/ keyframes, frameAt(t)│
+│ Player (canvas + scrub)  │◀── reads ─── │ render/   Canvas 2D, 1920×1080 │
+│ Export dialog            │              │ export/   PNG + video stepping │
+└────────────┬─────────────┘              └───────────────┬────────────────┘
+             │ zustand stores (IndexedDB persist)         │ same code runs in
+             ▼                                            ▼
+   main-thread preview (rAF)              export.worker.ts (OffscreenCanvas
+                                          + WebCodecs + mediabunny)
 ```
 
-┌─────────────────────────────────────────────────────────────────────────────┐
-│                             WEB CLIENT INTERFACE                            │
-├──────────────────────────────────────┬──────────────────────────────────────┤
-│         1. Tabular Workspace         │         2. 16:9 Playback Canvas      │
-│  - CSV Drag-and-Drop Parser          │  - Dynamic Scaling 2D Context Engine │
-│  - Metadata Editor (Colors/Icons)    │  - Interactive Scrubber, Play/Pause  │
-│  - Data Health & Exclusion Registry  │  - Aspect-Ratio Lock (Letterboxed)   │
-└──────────────────┬───────────────────┴──────────────────┬───────────────────┘
-│ Raw CSV Stream                       │ Frame Stepping Signal
-▼                                      ▼
-┌──────────────────────────────────────┐ ┌────────────────────────────────────┐
-│       Ingestion & Math Worker        │ │     Deterministic Video Worker     │
-│  - Worker-Threaded PapaParse Parser  │ │  - OffscreenCanvas Render Pipeline │
-│  - Last-Value Retention Engine       │ │  - WebCodecs H.264 VideoEncoder    │
-│  - Temporal Rank & Domain LERPs      │ │  - mp4-muxer ArrayBuffer Container │
-└──────────────────────────────────────┘ └────────────────────────────────────┘
-
-```
+`frameAt(t)` is the single source of truth for what's on screen: the preview
+calls it every animation frame, the exporter calls it once per video frame,
+so the video matches the preview pixel for pixel. The friend graph's heavy
+metrics also run in a worker; City 3D uses deck.gl and Code terrain uses
+three.js, each with its own pure, unit-tested core under `src/core/`.
 
 ## 💻 Tech Stack
 
-| Layer                | Technology                          | Purpose                                                                      |
-| :------------------- | :---------------------------------- | :--------------------------------------------------------------------------- |
-| **Framework**        | Next.js (React + TypeScript)        | Application shell, state orchestration, and layout                           |
-| **Styling & UI**     | Tailwind CSS + Radix UI (shadcn/ui) | Tabular workspace, controls, modals, and responsive layout                   |
-| **State Management** | Zustand (`useChartStore`)           | Reactive store for parsed data, metadata, and playback state                 |
-| **Data Ingestion**   | PapaParse (Web Worker)              | Off-thread CSV streaming and validation                                      |
-| **Interpolation**    | D3-Interpolate & D3-Scale           | Fractional linear interpolation (`lerp`), rankings, and dynamic scale bounds |
-| **Rendering Engine** | HTML5 Canvas 2D API                 | Hardware-accelerated drawing with font-metric caching and high-DPI scaling   |
-| **Video Encoding**   | WebCodecs API (`VideoEncoder`)      | In-browser, hardware-accelerated H.264 (AVC) encoding                        |
-| **Video Packaging**  | `mp4-muxer`                         | Containerization of encoded H.264 frames into a downloadable `.mp4` file     |
+| Layer           | Technology                                                    |
+| :-------------- | :------------------------------------------------------------ |
+| Framework       | Next.js 16 (App Router, static export), React 19, TypeScript  |
+| UI              | Tailwind CSS 4, shadcn/ui (Radix), lucide-react               |
+| State           | zustand 5, persisted to IndexedDB via idb-keyval              |
+| Data            | PapaParse, d3-scale / d3-array / d3-format                    |
+| Bar race render | Canvas 2D (Inter font, cached text metrics, high-DPI scaling) |
+| Video           | WebCodecs `VideoEncoder` + mediabunny (MP4 / WebM)            |
+| Friend graph    | graphology (Louvain, betweenness, ForceAtlas2), Sigma.js 3    |
+| City 3D         | deck.gl 9, MapLibre GL 5 via react-map-gl, OpenStreetMap data |
+| Code terrain    | three.js, React Three Fiber, drei, custom GLSL shaders        |
+| Tooling         | pnpm, Vitest, ESLint, Prettier                                |
 
 ## 📁 Repository Structure
 
 ```text
 src/
-├── core/
-│   ├── parser/
-│   │   ├── csvWorker.ts          # Off-thread PapaParse stream parser & schema validator
-│   │   └── dataSanitizer.ts      # Data health checks & zero-data registry auditing
-│   ├── interpolation/
-│   │   ├── timelineEngine.ts     # Temporal tick generation & continuous lerp math
-│   │   └── rankCalculator.ts     # Dynamic rank transitions & vertical offset smoothing
-│   └── export/
-│       ├── frameEncoder.ts       # Discrete step loop & WebCodecs handling
-│       └── mp4MuxerService.ts    # AVC container muxing & Blob packaging
-├── components/
-│   ├── workspace/
-│   │   ├── TableEditor.tsx       # Tabular editor with image asset uploader
-│   │   └── HealthAlerts.tsx      # Diagnostic warnings for empty/unpopulated entities
-│   ├── player/
-│   │   ├── ViewportContainer.tsx # 16:9 Canvas container with letterbox auto-fit
-│   │   └── ScrubControls.tsx     # Scrub bar, play/pause, and playback speed modifiers
-│   └── export/
-│       └── ExportModal.tsx       # PNG snapshot and MP4 export dialogues
-├── stores/
-│   └── useChartStore.ts          # Global state (timeline, entities, metadata, active tick)
-└── types/
-    └── chart.ts                  # Pure TypeScript data contracts and schema definitions
-
+├── app/                 Routes: / (bar race), /graph, /city, /erosion
+├── core/                Pure TypeScript, unit-tested, shared with workers
+│   ├── parser/          CSV grid, column mapping, dataset building, health checks
+│   ├── timeline/        Keyframes and frameAt(t)
+│   ├── render/          Canvas 2D bar race renderer
+│   ├── export/          Codec probe, PNG and video export
+│   ├── graph/           Edge-list parsing and network metrics
+│   ├── city/            OSM parsing, geo helpers, location-URL parsing
+│   └── erosion/         Terrain model, layout, picking, git log import
+├── components/          React UI per workspace (+ shadcn/ui in ui/)
+├── stores/              zustand stores
+├── workers/             Video export and graph analysis workers
+├── lib/                 IndexedDB storage, project files, loaders, downloads
+└── data/                Sample datasets, city presets, sample repos
+docs/HANDOFF.md          Architecture, decisions and gotchas for contributors
 ```
 
 ## 📄 CSV Format Specification
@@ -194,47 +202,74 @@ folders become islands and related files merge into ridges.
 
 ### Prerequisites
 
-- **Node.js**: v18.x or later
-- **Browser**: Chrome, Edge, Safari 16.4+, or Firefox (WebCodecs support required for in-browser MP4 export)
+- **Node.js** 20.9 or later
+- **pnpm** (the repo pins pnpm 12 via `packageManager`; `corepack enable`
+  picks it up)
+- **Browser:** Chrome or Edge recommended. Video export needs WebCodecs;
+  other browsers still get the preview and PNG export.
 
-### Installation
+### Run it
 
 ```bash
-# Clone the repository
-git clone [https://github.com/your-username/data-stage.git](https://github.com/your-username/data-stage.git)
-cd data-stage
-
-# Install dependencies
-npm install
-
-# Start development server
-npm run dev
-
+git clone https://github.com/WinstonTa/Data-Stage.git
+cd Data-Stage
+pnpm install
+pnpm dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) to launch the workspace.
+Open [http://localhost:3000](http://localhost:3000). Each workspace loads with
+sample data, so there's something to look at right away.
+
+### Scripts
+
+| Command                     | What it does                                  |
+| :-------------------------- | :-------------------------------------------- |
+| `pnpm dev`                  | Development server on port 3000               |
+| `pnpm build`                | Static export to `out/` (deployable anywhere) |
+| `pnpm test`                 | Unit tests (Vitest)                           |
+| `pnpm typecheck`            | TypeScript check                              |
+| `pnpm lint` / `pnpm format` | ESLint / Prettier                             |
+| `pnpm city:snapshots [id…]` | Regenerate the bundled City 3D snapshots      |
 
 ---
 
-## 🎥 Export Architecture: How In-Browser MP4 Works
+## 🎥 How In-Browser Video Export Works
 
-Unlike traditional screen-recording methods that drop frames when the computer stutters, Data Stage uses a **headless deterministic stepping loop**:
+Screen recording drops frames whenever the computer stutters. Data Stage
+renders the video deterministically instead:
 
-1. Playback is paused and decoupled from the system clock.
-2. The engine steps forward by exact frame increments ($\Delta t = \frac{1}{60\text{ s}}$).
-3. The exact interpolated visual state is rendered onto an internal `OffscreenCanvas`.
-4. A `VideoFrame` is created and passed directly to the browser's native `VideoEncoder`.
-5. Each `VideoFrame` is explicitly closed (`frame.close()`) to avoid GPU memory leaks.
-6. The resulting H.264 chunks are streamed to `mp4-muxer`, which produces a clean `.mp4` binary blob ready for download.
+1. The export runs in a Web Worker on an `OffscreenCanvas`, separate from the
+   preview.
+2. For each frame `f`, it computes the exact chart state at time
+   `f / fps` seconds and draws it with the same renderer as the preview.
+3. Each frame goes to the browser's hardware `VideoEncoder` (H.264, or VP9 as
+   a fallback) at 12 Mbps.
+4. `mediabunny` muxes the encoded frames into an MP4 (or WebM) file, ready to
+   download.
+
+A 7-second 1080p30 race exports in a few seconds. Cancelling stops cleanly
+with no partial file.
 
 ---
 
-## 🛡 Performance Best Practices
+## 🛡 Design Notes
 
-- **Font Metric Caching:** Text widths are stored in an in-memory hash map to prevent frequent and expensive `ctx.measureText()` layout calculations.
-- **Sub-Pixel Smoothing:** Interpolated ranks are modeled as floating-point numbers so bars slide past each other seamlessly during vertical rank swaps.
-- **Decoupled Business Logic:** All interpolation math and ranking algorithms are written as pure TypeScript functions, completely independent of the DOM or Canvas APIs. This ensures effortless future migration to desktop wrappers (Tauri/Electron) or serverless Node worker pools.
+- **Text metric caching:** text widths are memoised so `measureText` isn't
+  called every frame.
+- **Fractional ranks:** ranks are interpolated as floats, so bars slide past
+  each other instead of swapping.
+- **Stable axis:** the axis domain follows the largest value without
+  rounding to "nice" numbers, so bars never jump when the tick set changes.
+- **Pure core:** all parsing, interpolation and layout logic is plain
+  TypeScript with no DOM access, which is what lets the worker reuse it.
+
+## 🤝 Contributing
+
+Start with [`docs/HANDOFF.md`](docs/HANDOFF.md): architecture, locked product
+decisions, a full repo map and known gotchas. Code Terrain has its own
+write-up in [`CODE_TERRAIN_SUMMARY.md`](CODE_TERRAIN_SUMMARY.md). Before
+opening a PR, run `pnpm test && pnpm typecheck && pnpm lint && pnpm build`.
 
 ## 📄 License
 
-No specific license for now. See `LICENSE` for details.
+No license has been chosen yet, so all rights are reserved by the author.

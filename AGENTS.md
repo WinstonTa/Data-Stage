@@ -10,8 +10,14 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 
 # Data Stage — project rules
 
-Read `docs/HANDOFF.md` first: it has the architecture, a full repo map, locked
-product decisions, and known gotchas. Don't re-explore the tree to find things.
+Read `docs/HANDOFF.md` first: it has the current branch/PR state and how the
+owner likes to work (§0), the architecture, a full repo map, locked product
+decisions, known gotchas, and a checklist for new tasks (§10). Don't
+re-explore the tree to find things.
+
+The app has four workspaces: bar race (`/`), friend graph (`/graph`), City 3D
+(`/city`, deck.gl) and Code terrain (`/erosion`, three.js / React Three
+Fiber). Each has its own pure core under `src/core/<area>/`.
 
 ## Non-negotiables
 
@@ -30,9 +36,14 @@ product decisions, and known gotchas. Don't re-explore the tree to find things.
   `src/components/graph/useGraphBoot.ts` for `useGraphStore`.
 - zustand selectors must return stable references — no `?? []` / `?? {}` inline.
 - Discord ids in `src/core/graph/**` are strings (snowflakes exceed 2^53).
+- Code terrain: every terrain height → world y goes through
+  `exaggerationFor(state)` (`src/components/erosion/scene.ts`), and three.js
+  objects mutated per frame live in classes (`resources.ts`), not in `useMemo`
+  values (React Compiler lint).
 - Locked scope (wide CSV only, last-value retention, 1080p 30/60 only, single
-  project, Chrome/Edge primary) is listed in `docs/HANDOFF.md` §2. Ask before
-  changing any of it.
+  project, Chrome/Edge primary, Code terrain imports from a names-only
+  `git log --name-status` export) is listed in `docs/HANDOFF.md` §2. Ask
+  before changing any of it.
 
 ## Conventions
 
@@ -49,3 +60,8 @@ product decisions, and known gotchas. Don't re-explore the tree to find things.
 - Next 16 differs from older versions — check `node_modules/next/dist/docs/`
   before using an unfamiliar API.
 - Don't commit or push unless asked. No attribution lines in commit messages.
+  Branches are `feature/…`, `fix/…`, `experiment/…` or `docs/…`; PRs target
+  `main`.
+- Big features go phase by phase with a review after each phase. Update
+  `docs/HANDOFF.md` (and the README when users would notice) in the same
+  change.

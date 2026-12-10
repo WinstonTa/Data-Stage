@@ -1,6 +1,41 @@
 # Data Stage — Handoff Brief
 
-_Last updated 2026-12-09. Read this before touching code; it replaces an hour of repo spelunking._
+_Last updated 2026-12-10. Read this before touching code; it replaces an hour of repo spelunking._
+
+**New agent? Read in this order:** §0 (where things stand and how Winston works) → §2 (locked decisions) → §5 (repo map, find files here instead of exploring) → §7 (gotchas) → §10 (task checklist). §6 records what has been verified, and §8 lists candidate next tasks.
+
+## 0. Current state & working with Winston
+
+### Where things stand (2026-12-10)
+
+- **Everything is on `main`.** PR #5 (merged 2026-12-09, merge commit `d6fffcd`) brought in City 3D, Code terrain v1, the git log importer and the Data Race → Data Stage rename. All four workspaces are live on `main`; `pnpm test` (200 tests, 20 files), `typecheck`, `lint` and `build` pass there.
+- **No open PRs.** The docs branch `docs/code-terrain-summary` (adds `CODE_TERRAIN_SUMMARY.md` and this HANDOFF/README refresh) is pushed but not on `main`: its PR #6 was closed without merging, and Winston chose to leave it closed. Don't reopen it or open a replacement unless asked.
+- **Closed without merging:** PR #4 (the first try at #5, closed at Winston's request and reopened as #5) and PR #6 (above).
+- **Feature branches already merged into `main`** (safe to delete, but only if Winston asks): `feature/mvp`, `fix/data_input`, `feature/graphview`, `experiment/city_entity_3D`, `experiment/semantic_erosion`. Tags: `Release`, `Release_v1.1.0`.
+- **GitHub repo:** `WinstonTa/Data-Stage` (renamed from `Data-Race`; GitHub redirects the old name). The local `origin` may still point at `git@github.com:WinstonTa/Data-Race.git`; `git remote set-url origin https://github.com/WinstonTa/Data-Stage.git` fixes it if Winston agrees.
+- **Not done yet:** Vercel deploy (never confirmed), Firefox/Safari testing, and a real-world Discord export at scale. See §6 "Not verified" and §8.
+
+### How Winston likes to work
+
+- **Ask before changing scope.** Winston makes the product calls (e.g. "snapshots only for v1", names-only git log). Present the trade-off with numbers and a recommendation, then wait. Locked decisions are in §2.
+- **Big features go phase by phase, with a review after each phase.** Code terrain was built in four phases: core model → terrain and shaders → HUD, playback and inspection → git log import. Stop after each phase, summarise, and let Winston look before continuing.
+- **Branch per feature, cut from wherever Winston says,** named `feature/…`, `fix/…`, `experiment/…` or `docs/…`. PRs target `main` unless told otherwise.
+- **Never commit or push unless asked.** When asked, write one plain commit message, without attribution lines. Winston merges PRs.
+- **Measure, don't guess.** The names-only import was chosen after seeing timings (2.6 s vs ~10 min). Mark estimates as estimates.
+- **Keep docs current as part of the task.** Update this file (repo map, verified section, gotchas, next steps) and the README in the same change as the feature.
+
+### Agent environment notes (Windows, Claude desktop app)
+
+- Shells: PowerShell is primary; Git Bash is available. In Git Bash `pnpm` may not be on PATH. Run `export PATH="$PATH:$(npm prefix -g)"` first, or call tools directly from `./node_modules/.bin/` (`vitest run`, `tsc --noEmit`, `eslint`, `next build`, `prettier --write`).
+- **A dev server may already be running on :3000** (Winston's own). Reuse it at `http://localhost:3000/<route>`, and don't kill it. `next build` works alongside it, but `out/` must not be served while building (§7 #7).
+- **SSH to GitHub (port 22) times out from the agent sandbox.** Push and fetch over HTTPS using the `gh` login:
+  ```bash
+  git -c credential.helper= -c 'credential.helper=!gh auth git-credential' \
+    push https://github.com/WinstonTa/Data-Stage.git <branch>
+  ```
+  Afterwards, point the branch at `origin` (`git config branch.<b>.remote origin` + `branch.<b>.merge refs/heads/<b>`, and `git update-ref refs/remotes/origin/<b> <sha>`) so `git status` tracks correctly. `gh pr create --repo WinstonTa/Data-Stage …` works as is.
+- When editing files with scripts, normalise line endings before multi-line matches (`core.autocrlf` is `true`). In Python heredocs, use raw strings, or `\b` becomes a backspace character.
+- The browser pane throttles or pauses rAF and its screenshots are small. Verify through `javascript_tool`. There are dev-only debugging hooks: `window.__cityDeck()` and `window.__erosion`.
 
 ## 1. What this is
 
@@ -12,7 +47,9 @@ A second, independent workspace lives at **`/graph`** (added 2026-10-03, branch 
 
 A third, **experimental** workspace lives at **`/city`** (added 2026-10-04, branch `experiment/city_entity_3D`): a deck.gl 3D city where every OpenStreetMap building and road is a discrete, pickable entity with a string id (`way/123`) for downstream joins. 7 bundled downtown snapshots + live Overpass fetch for pasted Google Maps URLs / coordinates; inspection panel; Entities CSV export. Session-only state, no persistence.
 
-A fourth, **experimental** workspace lives at **`/erosion`** ("Code terrain", added 2026-12-09, branch `experiment/semantic_erosion`, built from `experiment/city_entity_3D`): a repository rendered as 3D terrain with three.js / React Three Fiber. Commits lift files, exponential decay erodes them below a translucent relevance water table, bug-fix churn tears them into crags. Three bundled, generated sample repos, plus **real repos imported from a `git log` export** (file names only, from a history-only clone); timeline playback; click-to-inspect with a beacon and sparkline drawer. Session-only.
+A fourth, **experimental** workspace lives at **`/erosion`** ("Code terrain", added 2026-12-09, branch `experiment/semantic_erosion`, built from `experiment/city_entity_3D`): a repository rendered as 3D terrain with three.js / React Three Fiber. Commits lift files, exponential decay erodes them below a translucent relevance water table, bug-fix churn tears them into crags. Three bundled, generated sample repos, plus **real repos imported from a `git log` export** (file names only, from a history-only clone); timeline playback; click-to-inspect with a beacon and sparkline drawer. Session-only. A plain-language summary of the whole feature is in [`CODE_TERRAIN_SUMMARY.md`](../CODE_TERRAIN_SUMMARY.md).
+
+All four workspaces share one header nav (`AppNav`: Bar race · Friend graph · City 3D (Beta) · Code terrain (Beta)) and are merged to `main`.
 
 ## 2. Locked product decisions (do not re-litigate)
 
@@ -28,7 +65,7 @@ A fourth, **experimental** workspace lives at **`/erosion`** ("Code terrain", ad
 | Top N        | Configurable (3–25), default 10. Horizontal bars only.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
 | Export       | PNG + MP4 at **1080p, 30 or 60 fps**. No 4K, no audio.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
 | Browsers     | Chrome/Edge primary. WebCodecs-without-H.264 → WebM/VP9 fallback. No WebCodecs → notice. Preview + PNG work everywhere.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
-| Naming       | App renamed **Data Race → Data Stage** (UI, metadata, package, docs). Kept on purpose so saved data survives: IDB names (`data-race`, `data-race-assets`, persist keys `data-race-project` / `data-race-graph`) and the project file's `app: "data-race"` id. Saves now download as `.datastage.json`; old `.datarace.json` files still open. The GitHub repo is still `WinstonTa/Data-Race`.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| Naming       | App renamed **Data Race → Data Stage** (UI, metadata, package, docs). Kept on purpose so saved data survives: IDB names (`data-race`, `data-race-assets`, persist keys `data-race-project` / `data-race-graph`) and the project file's `app: "data-race"` id. Saves now download as `.datastage.json`; old `.datarace.json` files still open. The GitHub repo is now `WinstonTa/Data-Stage`.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
 | Persistence  | Single auto-saved project in IndexedDB + `.datastage.json` save/open. No multi-project gallery.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
 | Video lib    | `mediabunny` (successor to `mp4-muxer`). Never `captureStream`/`MediaRecorder`.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
 | Table lib    | Plain `<table>` + click-to-edit cells, 50 rows/page, no virtualisation dep. TanStack Table was dropped (v9 API rewrite).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
@@ -39,7 +76,7 @@ A fourth, **experimental** workspace lives at **`/erosion`** ("Code terrain", ad
 
 ## 3. Tech stack
 
-- **Next.js 16.3** (App Router, Turbopack, `output: 'export'`), React 19, TypeScript 5 strict
+- **Next.js 16.3.5** (App Router, Turbopack, `output: 'export'`), React 19.2, TypeScript 5 strict; Node ≥ 20.9 (Next's floor; developed on Node 24)
 - **Tailwind 4 + shadcn/ui** (radix-nova preset, `cn` from the `cn` package, icons from `lucide-react`)
 - **zustand 5** (+ `persist` with an `idb-keyval` IndexedDB adapter)
 - **papaparse**, **d3-scale / d3-array / d3-format** (no d3-interpolate — plain lerp)
@@ -81,7 +118,8 @@ A fourth, **experimental** workspace lives at **`/erosion`** ("Code terrain", ad
 Data-Stage/
 ├── AGENTS.md / CLAUDE.md        Agent instructions (this file is linked from there)
 ├── docs/HANDOFF.md              ← you are here
-├── README.md                    User-facing docs (CSV format, scripts, browser support)
+├── README.md                    User-facing docs (all four workspaces, input formats, setup)
+├── CODE_TERRAIN_SUMMARY.md      Plain-language write-up of the /erosion feature (PR #5)
 ├── next.config.ts               output:'export', images.unoptimized
 ├── vitest.config.mts            node env, alias @ → src, tests = src/**/*.test.ts
 ├── components.json              shadcn config (style radix-nova, neutral base)
@@ -154,20 +192,23 @@ Data-Stage/
     │   │   ├── selection.ts     toSelectedView(entity), indexEntities(cities), osmUrl(id)
     │   │   └── entitiesCsv.ts   entitiesToGrid(cities) → Grid (deduped by id)
     │   ├── erosion/             ★ Code terrain, pure + tested (no three). Internal imports relative.
-    │   │   ├── types.ts         RepoFileNode {x,z ∈ [0,1], commitHistory sorted, churnScore, lifecycle?},
-    │   │   │                    RepoSnapshot, SimulationParams (+DEFAULT: λ = ln2/30 per day, water 0.14),
+    │   │   ├── types.ts         RepoFileNode {x,z ∈ [0,1], commitHistory sorted, churnScore, lifecycle?,
+    │   │   │                    deletedAt?}, RepoSnapshot (+ peakQuantile?), SimulationParams (+DEFAULT: λ = ln2/30 per day, water 0.14),
     │   │   │                    GeologicalClass, FileStates, TerrainFrameData (grids row-major, sample
     │   │   │                    (c, r) at (c/(res−1), r/(res−1)); volatilityMap = [volatility, recency])
-    │   │   ├── elevation.ts     rawElevationAt (Σ w·e^(−λΔt), λ per day), peakRawElevation (exact, at
-    │   │   │                    commit times), displayHeight (sediment 0.05 + γ 0.6), recency, volatility,
+    │   │   ├── elevation.ts     rawElevationAt (Σ w·e^(−λΔt), λ per day), existsAt (has commits and
+    │   │   │                    not yet deleted), peakRawElevation (exact, at commit times; optional
+    │   │   │                    quantile of per-file peaks), displayHeight (sediment 0.05 + γ 0.6), recency, volatility,
     │   │   │                    computeChurnScore (fix share + burstiness), classify, GEOLOGICAL_LABELS
     │   │   ├── terrainBuilder.ts TerrainRasterizer (precomputed Gaussian footprints, p = 4 norm blend,
     │   │   │                    defaultSigma: 0.75/√n up to 200 files, slower after), reliefScale,
     │   │   │                    TerrainEngine (frame(T, λ) reuses buffers; lastFrame; relief;
     │   │   │                    peakFor(λ) cached, honours snapshot.peakQuantile), timeAt(snapshot, u)
     │   │   ├── layout.ts        layoutRepoTree(paths) → positions + DirectoryRegion[]; squarify;
-    │   │   │                    clusterOf (parent cut to 2 levels); hashString (FNV-1a)
-    │   │   ├── inspect.ts       inspectFile(file, T, λ, peak, water), fileSeries (weekly buckets + heights)
+    │   │   │                    clusterOf (parent cut to 2 levels); hashString (FNV-1a). A path that is
+    │   │   │                    both a file and a folder (seen in real histories) gets a "" self-child
+    │   │   ├── inspect.ts       inspectFile(file, T, λ, peak, water) (+ deleted flag via existsAt),
+    │   │   │                    fileSeries (52 equal buckets across the window + heights)
     │   │   ├── pick.ts          sampleGrid (bilinear), marchHeightfield (step + bisect), nearestFile,
     │   │   │                    dominantFile (height × Gaussian falloff: the file that raised the ground)
     │   │   ├── gitLog.ts        parseGitLog (name-status / numstat / renames, git-quoted paths),
@@ -253,9 +294,10 @@ Data-Stage/
     │
     └── components/
         ├── ErrorBoundary.tsx    Class boundary with "Try again" / "Reset project"
-        ├── AppNav.tsx           next/link tabs "Bar race" (/) ↔ "Friend graph" (/graph)
+        ├── AppNav.tsx           next/link tabs: Bar race (/), Friend graph (/graph), City 3D (/city),
+        │                        Code terrain (/erosion); the last two carry a "Beta" badge
         ├── ui/                  shadcn generated: button dialog input label slider select tabs alert
-        │                        tooltip popover progress switch table badge separator scroll-area
+        │                        tooltip popover progress switch table badge separator scroll-area checkbox
         ├── workspace/
         │   ├── Workspace.tsx    Page shell. useProjectBoot() gate; header (ProjectMenu + ExportDialog),
         │   │                    CsvDropzone, HealthAlerts, grid [Player | SettingsPanel], TableEditor.
@@ -320,7 +362,8 @@ Data-Stage/
         │   │                    properties, <details> All OSM tags, OSM link
         │   └── ViewportControls.tsx  Zoom ±, reset north/tilt, 2D/3D
         ├── erosion/             Code terrain workspace (route src/app/erosion/page.tsx)
-        │   ├── ErosionWorkspace.tsx  Client boundary (`dark`, h-dvh); ErosionCanvas is ssr:false; HUD on top
+        │   ├── ErosionWorkspace.tsx  Client boundary (`dark`, h-dvh); ErosionCanvas is ssr:false; HUD on top;
+        │   │                    the whole viewport is a dropzone for git log files (overlay + error alert)
         │   ├── ErosionCanvas.tsx R3F <Canvas flat>: lights, terrain, water, beacon, picker, CameraRig
         │   │                    (OrbitControls + eased preset flights), dev-only `window.__erosion`
         │   ├── ErosionTerrain.tsx / WaterTable.tsx  Meshes; store changes via subscribe (no re-render)
@@ -333,17 +376,20 @@ Data-Stage/
         │   ├── TerrainPicker.tsx Click (≤5 px move) → ray → marchHeightfield → dominantFile; SelectionBeacon
         │   ├── GitLogImport.tsx "Import a repository…" dialog (repo → commands to copy, file drop);
         │   │                    importGitLogFile (also used by the drop-anywhere viewport)
-        │   ├── ErosionHUD.tsx   Controls (snapshot, λ as log half-life, water, exaggeration), legend,
-        │   │                    playback bar (play, scrubber, date, 1/2/4×, camera presets)
-        │   ├── FileInspector.tsx Drawer: cluster badge, class, elevation, commits, churn, last commit, sparkline
+        │   ├── ErosionHUD.tsx   Controls (snapshot Select grouped Imported / Samples, λ as log half-life,
+        │   │                    water, exaggeration), legend, playback bar (play, scrubber, date, 1/2/4×,
+        │   │                    camera presets); mounts <GitLogImportDialog/>
+        │   ├── FileInspector.tsx Drawer: cluster badge, class, elevation, commits, churn, last commit,
+        │   │                    sparkline (bucketLabel caption); "Deleted on … after N commits"
         │   ├── useErosionPlayback.ts  rAF loop (30 s per window at 1×), Space / ←→ / Esc
-        │   └── format.ts        Dates (UTC), relative time, class colours
+        │   └── format.ts        Dates (UTC), formatAgo (up to years), bucketLabel (Daily … N-month),
+        │                        halfLifeDays, class colours
         └── export/
             └── ExportDialog.tsx Tabs: Video (probe plan → fps select → progress/cancel → download)
                                  and PNG snapshot (current t).
 ```
 
-**Tests** (`pnpm test`, 179 passing; `core/erosion/*.test.ts` + `data/erosionSnapshots.test.ts` cover decay maths, splatting, layout, picking, inspection and the sample lifecycles; `core/city/{geoParsers,osm}.test.ts` cover URL formats, OSM parsing, rings, CSV): `core/parser/*.test.ts` (grid, columnMapping, buildDataset, chartReadyGrid, parseWideCsv, parseNumber), `core/timeline/timeline.test.ts`, `core/render/textCache.test.ts`, `core/graph/{parseEdgeList,metrics}.test.ts`. Pattern: pure functions with fixture data; parser tests inject `idFactory` for deterministic ids.
+**Tests** (`pnpm test`, 200 passing in 20 files as of 2026-12-10; `core/erosion/*.test.ts` + `data/erosionSnapshots.test.ts` cover decay maths, splatting, sigma/relief, layout, picking, inspection, git log parsing/import and the sample lifecycles; `core/city/{geoParsers,osm}.test.ts` cover URL formats, OSM parsing, rings, CSV): `core/parser/*.test.ts` (grid, columnMapping, buildDataset, chartReadyGrid, parseWideCsv, parseNumber), `core/timeline/timeline.test.ts`, `core/render/textCache.test.ts`, `core/graph/{parseEdgeList,metrics}.test.ts`. Pattern: pure functions with fixture data; parser tests inject `idFactory` for deterministic ids.
 
 ## 6. Verified so far (2026-09-13, Chrome via the in-app browser)
 
@@ -402,10 +448,13 @@ Data-Stage/
 31. **Pane screenshots look washed out on dark 3D scenes.** Read actual pixels (canvas `toDataURL` → 2D canvas `getImageData`) before retuning colours. `preserveDrawingBuffer` is on for this.
 32. **Don't use `--numstat` on a history-only clone.** It needs file contents, so git fetches blobs from the remote one commit at a time (vite: 20 commits took 9 s). The import format is `--name-status --no-renames` (rename detection also needs contents). Recommend no `--%` prefix in the format: in PowerShell `--%` is the stop-parsing token (the parser still accepts a leading `--`).
 33. **Height scale has two parts.** World y = `heightToY(h, exaggerationFor(state))` = user exaggeration × engine relief. Anything new that places objects on the terrain must use `exaggerationFor`, or it floats above / sinks into imported repos.
+34. **Console errors from earlier page loads linger in dev.** A hot reload that lands between two related edits can log e.g. `exaggerationFor is not defined` once. Reload the page and re-read the console before chasing it.
+35. **Real repos break assumptions the samples don't.** vite's history has a path that is both a file and a folder (crashed the layout), a release bot that makes one `package.json` dwarf everything (hence the 98th-percentile peak), and `fix(deps)` bumps plus a CHANGELOG that would otherwise dominate (hence `isFixSubject` and the excludes). Test terrain changes on an imported repo, not only the samples.
 
 ## 8. Suggested next steps (not yet requested — confirm with Winston first)
 
-- Commit the uncommitted work on `feature/mvp`, open PR to `main`, deploy to Vercel.
+- Deploy `main` to Vercel (static export, no env vars needed) and smoke-test all four routes there.
+- Housekeeping: point `origin` at `WinstonTa/Data-Stage`, delete the merged feature branches (§0), `git fetch --prune`.
 - Test in Firefox/Safari for the WebM fallback + notice.
 - Polish candidates: gridline fade when tick set changes; per-category legend; "step" motion toggle; 4K export (needs codec probe at 3840×2160 and bitrate scaling — already parametrised in `exportVideo.ts`); image-URL column support (fetch + CORS).
 - Table editor follow-ups: "no header row" mode; add/delete rows; virtualised rows for very large files; throttled persistence (see §7 #15); a "hide aggregates" preset for World Bank files (their `Metadata_Country_*.csv` has a blank Region for aggregates).
@@ -423,4 +472,26 @@ pnpm typecheck    # tsc --noEmit  (needs a prior `next build`/`dev` for generate
 pnpm lint
 pnpm format
 pnpm build        # static export → out/
+pnpm city:snapshots [id…]   # regenerate public/cities/*.json from Overpass
 ```
+
+Routes: `/` bar race, `/graph` friend graph, `/city` City 3D, `/erosion` Code terrain.
+
+To get a git log export for testing `/erosion` (seconds, even for big repos; see §2 and §7 #32):
+
+```bash
+git clone --filter=blob:none --no-checkout https://github.com/vitejs/vite.git
+cd vite
+git log --name-status --no-renames --format="%H%x09%at%x09%s" > vite-history.txt
+```
+
+## 10. Checklist for a new task
+
+1. Read §0–§2 and the part of §5 you'll touch. Check §7 for gotchas in that area.
+2. If the request touches a locked decision (§2) or is ambiguous about scope, ask first. For big features, propose phases and confirm.
+3. Branch from `main` (or wherever Winston says) using the naming in §0. Don't commit to `main` directly.
+4. Keep `src/core/**` pure, and add `*.test.ts` next to new pure logic.
+5. Verify in the browser (`.claude/launch.json` → `dev`, or the already-running server on :3000). For canvas and WebGL output, read pixels or state through `javascript_tool` rather than trusting pane screenshots.
+6. Run `pnpm test && pnpm typecheck && pnpm lint && pnpm build`, then `pnpm format` (Prettier, 80 cols).
+7. Update this file: repo map (§5), a dated "Verified" entry (§6), new gotchas (§7), next steps (§8), and §0 if branch or PR state changed. Update the README if users would notice the change.
+8. Report what was verified and what wasn't. Commit, push and open a PR only when asked (push over HTTPS, see §0).
