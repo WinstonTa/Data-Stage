@@ -202,6 +202,42 @@ describe("failing check", () => {
   });
 });
 
+describe("a failure that spreads", () => {
+  it("marks theorems that use a failed lemma as blocked, not sorry", () => {
+    // The workflow recording, with the lemma broken the way Lean reports it:
+    // an error inside it, and sorryAx in everything that uses it.
+    const check = structuredClone(recording("document-workflow"));
+    const line =
+      check.source
+        .split("\n")
+        .findIndex((l) => l.startsWith("theorem approved_only_from_review")) +
+      2;
+    check.response.messages = [
+      ...(check.response.messages ?? []),
+      {
+        severity: "error",
+        pos: { line, column: 2 },
+        endPos: { line, column: 30 },
+        data: "unsolved goals",
+      },
+    ];
+    for (const t of check.theorems)
+      if (/review_before_approved|draft_never_bypasses_review/.test(t.name))
+        t.axioms = ["propext", "sorryAx"];
+    const doc = buildProofDocument(check);
+    const status = Object.fromEntries(
+      theorems(doc).map((t) => [t.name, t.status]),
+    );
+    expect(status).toEqual({
+      fastStep_eq_step: "verified",
+      approved_only_from_review: "error",
+      review_before_approved: "blocked",
+      draft_never_bypasses_review: "blocked",
+    });
+    expect(doc.verdict.verified).toBe(false);
+  });
+});
+
 describe("LaTeX export", () => {
   it.each(FORMAL_EXAMPLES.map((e) => e.id))(
     "%s: balanced environments, valid math, verified seal",

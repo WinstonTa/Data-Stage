@@ -23,8 +23,12 @@ import {
 } from "./proofSteps";
 import type { LeanCheck, LeanMessage, ReplTacticNode } from "./types";
 
+/**
+ * "blocked": no error or sorry of its own, but it uses a declaration that
+ * failed, so Lean stood `sorryAx` in for it.
+ */
 export type TheoremStatus =
-  "verified" | "error" | "sorry" | "axiom" | "unchecked";
+  "verified" | "error" | "sorry" | "blocked" | "axiom" | "unchecked";
 
 interface BlockBase {
   startLine: number;
@@ -151,6 +155,8 @@ export function buildProofDocument(check: LeanCheck): ProofDocument {
   const blocks: DocumentBlock[] = [];
   let number = 0;
 
+  /** Declarations that failed (error or sorry), by full name. */
+  const broken = new Set<string>();
   for (const item of outline) {
     if (item.kind === "doc") {
       if (title === null && !blocks.length && item.level === 1) {
@@ -190,7 +196,12 @@ export function buildProofDocument(check: LeanCheck): ProofDocument {
 
     const others = decls.filter((d) => d !== item);
     const dependsOn = referencedDeclarations(item.text, others);
+    const ownSorry =
+      sorries.some((s) => s.pos && lineIn(s.pos.line, item)) ||
+      own.some((m) => SORRY_WARNING.test(m.data));
     if (item.keyword !== "theorem" && item.keyword !== "lemma") {
+      if (ownSorry || own.some((m) => m.severity === "error"))
+        broken.add(item.fullName);
       blocks.push({
         kind: "definition",
         keyword: item.keyword,
@@ -209,20 +220,23 @@ export function buildProofDocument(check: LeanCheck): ProofDocument {
     const report = reports.get(item.fullName);
     const steps = extractSteps(rootsByDecl.get(item) ?? [], text);
     const errors = own.filter((m) => m.severity === "error");
-    const hasSorry =
-      sorries.some((s) => s.pos && lineIn(s.pos.line, item)) ||
-      own.some((m) => SORRY_WARNING.test(m.data)) ||
-      !!report?.axioms?.includes("sorryAx");
+    const usesSorryAx = !!report?.axioms?.includes("sorryAx");
     const axioms = report?.axioms ?? null;
     const status: TheoremStatus = errors.length
       ? "error"
-      : hasSorry
+      : ownSorry
         ? "sorry"
-        : axioms === null
-          ? "unchecked"
-          : nonStandardAxioms(axioms).length
-            ? "axiom"
-            : "verified";
+        : usesSorryAx
+          ? dependsOn.some((d) => broken.has(d))
+            ? "blocked"
+            : "sorry"
+          : axioms === null
+            ? "unchecked"
+            : nonStandardAxioms(axioms).length
+              ? "axiom"
+              : "verified";
+    if (status === "error" || status === "sorry" || status === "blocked")
+      broken.add(item.fullName);
 
     // Attach each error to the innermost step containing it.
     let failedStep: number | null = null;

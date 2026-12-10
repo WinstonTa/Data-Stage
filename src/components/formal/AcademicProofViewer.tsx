@@ -6,6 +6,7 @@ import {
   CircleDashed,
   FileWarning,
   ShieldAlert,
+  Unlink,
 } from "lucide-react";
 import { Fragment, type ReactNode, useMemo, useState } from "react";
 import type { Goal } from "@/core/formal/goals";
@@ -26,7 +27,13 @@ import { useFormalStore } from "@/stores/useFormalStore";
 import { TeX } from "./TeX";
 
 /** Paragraphs from a doc comment; `code` spans become <code>. */
-function Prose({ text, className }: { text: string; className?: string }) {
+export function Prose({
+  text,
+  className,
+}: {
+  text: string;
+  className?: string;
+}) {
   const paras = text
     .split(/\n\s*\n/)
     .map((p) => p.replace(/\s+/g, " ").trim())
@@ -61,7 +68,7 @@ const join = (items: ReactNode[]) =>
     </Fragment>
   ));
 
-function Statement({
+export function Statement({
   block,
   namespaces,
 }: {
@@ -104,7 +111,7 @@ function Statement({
   );
 }
 
-const STATUS: Record<
+export const STATUS: Record<
   TheoremStatus,
   { label: string; className: string; icon: typeof CircleCheck }
 > = {
@@ -122,6 +129,11 @@ const STATUS: Record<
     label: "sorry",
     className: "bg-amber-100 text-amber-900",
     icon: FileWarning,
+  },
+  blocked: {
+    label: "uses a failed proof",
+    className: "bg-stone-200 text-stone-700",
+    icon: Unlink,
   },
   axiom: {
     label: "non-standard axiom",
