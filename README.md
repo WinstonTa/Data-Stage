@@ -8,7 +8,7 @@ tabs at the top of each page:
 
 | Workspace               | Route      | What it does                                                                         |
 | :---------------------- | :--------- | :----------------------------------------------------------------------------------- |
-| **Bar race**            | `/`        | Wide CSV → editable table → 60 fps animated bar chart race → 1080p MP4 or PNG export |
+| **Bar race**            | `/race`    | Wide CSV → editable table → 60 fps animated bar chart race → 1080p MP4 or PNG export |
 | **Friend graph**        | `/graph`   | Discord friend edge list → force-directed network with groups, bridges and metrics   |
 | **City 3D** (beta)      | `/city`    | Every OpenStreetMap building and road as a clickable 3D entity with a stable id      |
 | **Code terrain** (beta) | `/erosion` | A git repository as living 3D terrain: activity lifts files, neglect erodes them     |
@@ -217,8 +217,10 @@ pnpm install
 pnpm dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000). Each workspace loads with
-sample data, so there's something to look at right away.
+Open [http://localhost:3000](http://localhost:3000) for the landing page; the
+workspaces live at `/race` (bar chart race), `/graph`, `/city` and `/erosion`.
+Each workspace loads with sample data, so there's something to look at right
+away.
 
 ### Scripts
 

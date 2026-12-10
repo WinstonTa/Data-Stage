@@ -13,6 +13,7 @@ _Last updated 2026-12-10. Read this before touching code; it replaces an hour of
 - **Closed without merging:** PR #4 (the first try at #5, closed at Winston's request and reopened as #5) and PR #6 (above).
 - **Feature branches already merged into `main`** (safe to delete, but only if Winston asks): `feature/mvp`, `fix/data_input`, `feature/graphview`, `experiment/city_entity_3D`, `experiment/semantic_erosion`. Tags: `Release`, `Release_v1.1.0`.
 - **GitHub repo:** `WinstonTa/Data-Stage` (renamed from `Data-Race`; GitHub redirects the old name). The local `origin` may still point at `git@github.com:WinstonTa/Data-Race.git`; `git remote set-url origin https://github.com/WinstonTa/Data-Stage.git` fixes it if Winston agrees.
+- **Landing page (added 2026-12-10, branch `feature/landing-page`):** `/` is now a landing page and the bar race moved to `/race`. Adds site metadata (Open Graph image, icon, robots, sitemap) and `vercel.json` for deploy.
 - **Not done yet:** Vercel deploy (never confirmed), Firefox/Safari testing, and a real-world Discord export at scale. See §6 "Not verified" and §8.
 
 ### How Winston likes to work
@@ -121,6 +122,8 @@ Data-Stage/
 ├── README.md                    User-facing docs (all four workspaces, input formats, setup)
 ├── CODE_TERRAIN_SUMMARY.md      Plain-language write-up of the /erosion feature (PR #5)
 ├── next.config.ts               output:'export', images.unoptimized
+├── vercel.json                  framework nextjs; security headers; cache headers for /fonts,
+│                                /cities, /formal. Set NEXT_PUBLIC_SITE_URL once a custom domain exists.
 ├── vitest.config.mts            node env, alias @ → src, tests = src/**/*.test.ts
 ├── components.json              shadcn config (style radix-nova, neutral base)
 ├── .claude/launch.json          "dev" config for the in-app browser (pnpm dev on :3000)
@@ -132,9 +135,17 @@ Data-Stage/
 │                                parseOverpass → public/cities. Backs off on 429/504.
 └── src/
     ├── app/
-    │   ├── layout.tsx           Geist UI font vars, <TooltipProvider>, metadata
-    │   ├── globals.css          Tailwind + shadcn tokens + @font-face "Inter Chart"
-    │   └── page.tsx             <ErrorBoundary><Workspace/></ErrorBoundary>
+    │   ├── layout.tsx           Geist + Big Shoulders (display) font vars, <TooltipProvider>,
+    │   │                        site metadata (metadataBase from src/lib/site.ts, title template
+    │   │                        "%s · Data Stage", Open Graph / Twitter)
+    │   ├── globals.css          Tailwind + shadcn tokens + landing tokens (house, footlight, paper,
+    │   │                        haze) + @font-face "Inter Chart"
+    │   ├── page.tsx             Landing page (server component, static). Hero = LiveRace.
+    │   ├── race/page.tsx        Bar race workspace: <ErrorBoundary><Workspace/></ErrorBoundary>
+    │   │                        (moved from `/` on 2026-12-10)
+    │   ├── icon.svg / opengraph-image.tsx / robots.ts / sitemap.ts   Static metadata routes.
+    │   │                        The OG image fetches Big Shoulders TTF from Google Fonts at build
+    │   │                        time (falls back to the built-in font offline).
     │
     ├── core/                    ★ PURE. Unit-tested. Shared by preview + worker.
     │   ├── types.ts             Entity (+sourceRow), Dataset, Grid, ColumnMapping, HealthWarning,
@@ -278,6 +289,8 @@ Data-Stage/
     │   │                        Spawns the worker (new Worker(new URL('../workers/export.worker.ts',
     │   │                        import.meta.url), {type:'module'})), clones bitmaps before transfer.
     │   ├── download.ts          downloadBlob(blob, name), baseName(fileName)
+    │   ├── site.ts              SITE_URL (NEXT_PUBLIC_SITE_URL → VERCEL_PROJECT_PRODUCTION_URL →
+    │   │                        localhost), SITE_NAME, SITE_DESCRIPTION, ROUTES (sitemap)
     │   └── utils.ts             cn() re-export (shadcn)
     │
     ├── data/
@@ -294,8 +307,13 @@ Data-Stage/
     │
     └── components/
         ├── ErrorBoundary.tsx    Class boundary with "Try again" / "Reset project"
-        ├── AppNav.tsx           next/link tabs: Bar race (/), Friend graph (/graph), City 3D (/city),
-        │                        Code terrain (/erosion); the last two carry a "Beta" badge
+        ├── AppNav.tsx           next/link tabs: Bar race (/race), Friend graph, City 3D, Code terrain.
+        │                        Each workspace's "Data Stage" title links back to the landing page.
+        ├── landing/             Landing page parts. LiveRace = the real frameAt + renderFrame playing
+        │                        the sample on a loop (ssr:false via HeroStage; pauses off screen,
+        │                        starts paused on the last period under prefers-reduced-motion).
+        │                        StageArt = seeded build-time SVGs (CsvPreview, GraphArt, CityArt,
+        │                        TerrainArt), no client JS.
         ├── ui/                  shadcn generated: button dialog input label slider select tabs alert
         │                        tooltip popover progress switch table badge separator scroll-area checkbox
         ├── workspace/
@@ -475,7 +493,7 @@ pnpm build        # static export → out/
 pnpm city:snapshots [id…]   # regenerate public/cities/*.json from Overpass
 ```
 
-Routes: `/` bar race, `/graph` friend graph, `/city` City 3D, `/erosion` Code terrain.
+Routes: `/` landing page, `/race` bar race, `/graph` friend graph, `/city` City 3D, `/erosion` Code terrain.
 
 To get a git log export for testing `/erosion` (seconds, even for big repos; see §2 and §7 #32):
 

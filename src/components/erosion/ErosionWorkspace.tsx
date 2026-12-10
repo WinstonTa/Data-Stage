@@ -4,6 +4,7 @@ import { FileUp } from "lucide-react";
 import dynamic from "next/dynamic";
 import { useState } from "react";
 import { useDropzone } from "react-dropzone";
+import Link from "next/link";
 import { AppNav } from "@/components/AppNav";
 import { getErosionSnapshot } from "@/data/erosionSnapshots";
 import { useErosionStore } from "@/stores/useErosionStore";
@@ -46,7 +47,9 @@ export function ErosionWorkspace() {
         <div className="flex flex-wrap items-center gap-4">
           <div>
             <h1 className="text-xl font-semibold tracking-tight text-slate-50">
-              Data Stage
+              <Link href="/" className="hover:underline">
+                Data Stage
+              </Link>
             </h1>
             <p className="text-sm text-slate-400">
               Code terrain · commits lift files, neglect erodes them

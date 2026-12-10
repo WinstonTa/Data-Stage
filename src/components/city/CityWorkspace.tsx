@@ -3,6 +3,7 @@
 import { FileSpreadsheet } from "lucide-react";
 import dynamic from "next/dynamic";
 import { useEffect } from "react";
+import Link from "next/link";
 import { AppNav } from "@/components/AppNav";
 import { Button } from "@/components/ui/button";
 import { entitiesToGrid } from "@/core/city/entitiesCsv";
@@ -52,7 +53,9 @@ export function CityWorkspace() {
         <div className="flex flex-wrap items-center gap-4">
           <div>
             <h1 className="text-xl font-semibold tracking-tight text-slate-50">
-              Data Stage
+              <Link href="/" className="hover:underline">
+                Data Stage
+              </Link>
             </h1>
             <p className="text-sm text-slate-400">
               City entities in 3D · buildings and roads from OpenStreetMap
