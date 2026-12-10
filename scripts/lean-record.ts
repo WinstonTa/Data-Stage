@@ -44,7 +44,7 @@ async function main() {
     const messages = check.response.messages ?? [];
     const errors = messages.filter((m) => m.severity === "error");
     const sorries = check.response.sorries ?? [];
-    const badAxioms = check.axioms.filter(
+    const badAxioms = check.theorems.filter(
       (t) => t.axioms === null || nonStandardAxioms(t.axioms).length > 0,
     );
     const ok = errors.length === 0 && sorries.length === 0 && !badAxioms.length;
@@ -52,7 +52,7 @@ async function main() {
 
     console.log(
       `${ok ? "ok  " : "FAIL"} ${example.id.padEnd(20)} ${String(check.elapsedMs).padStart(6)} ms  ` +
-        `${check.axioms.length} theorems, ${messages.length} messages`,
+        `${check.theorems.length} theorems, ${messages.length} messages`,
     );
     for (const m of errors)
       console.log(`     error ${m.pos.line}:${m.pos.column} ${m.data}`);

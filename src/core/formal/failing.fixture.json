@@ -1,0 +1,401 @@
+{
+  "leanVersion": "4.36.0",
+  "source": "/-! # Failure modes -/\nnamespace Demo\n\ndef double (n : Nat) : Nat := n + n\n\ntheorem double_eq (n : Nat) : double n = 2 * n := by\n  unfold double\n  omega\n\n/-- A wrong rewrite: Lean stops here. -/\ntheorem broken (a b : Nat) : a + b = b + a := by\n  rw [Nat.mul_comm]\n\ntheorem unfinished (n : Nat) : n * 2 = n + n := by\n  sorry\n\naxiom magic : 1 = 2\n\ntheorem cheat : 1 = 2 := magic\n\nend Demo\n",
+  "elapsedMs": 10853,
+  "response": {
+    "sorries": [
+      {
+        "proofState": 0,
+        "pos": { "line": 15, "column": 2 },
+        "goal": "n : Nat\n⊢ n * 2 = n + n",
+        "endPos": { "line": 15, "column": 7 }
+      }
+    ],
+    "messages": [
+      {
+        "severity": "error",
+        "pos": { "line": 12, "column": 6 },
+        "endPos": { "line": 12, "column": 18 },
+        "data": "Tactic `rewrite` failed: Did not find an occurrence of the pattern\n  ?n * ?m\nin the target expression\n  a + b = b + a\n\na b : Nat\n⊢ a + b = b + a"
+      },
+      {
+        "severity": "warning",
+        "pos": { "line": 14, "column": 8 },
+        "endPos": { "line": 14, "column": 18 },
+        "data": "declaration uses `sorry`"
+      }
+    ],
+    "infotree": [
+      {
+        "node": {
+          "stx": {
+            "range": {
+              "synthetic": false,
+              "start": { "line": 6, "column": 50 },
+              "finish": { "line": 8, "column": 7 }
+            },
+            "pp": "by\n  unfold double\n  omega",
+            "kind": "Lean.Parser.Term.byTactic",
+            "argKinds": ["by", "Lean.Parser.Tactic.tacticSeq"]
+          },
+          "name": "Lean.Parser.Term.byTactic",
+          "goalsBefore": ["n : Nat\n⊢ double n = 2 * n"],
+          "goalsAfter": []
+        },
+        "kind": "TacticInfo",
+        "children": [
+          {
+            "node": {
+              "stx": {
+                "range": {
+                  "synthetic": false,
+                  "start": { "line": 6, "column": 50 },
+                  "finish": { "line": 6, "column": 52 }
+                },
+                "pp": "<failed to pretty print>",
+                "kind": "by",
+                "argKinds": []
+              },
+              "name": null,
+              "goalsBefore": ["n : Nat\n⊢ double n = 2 * n"],
+              "goalsAfter": []
+            },
+            "kind": "TacticInfo",
+            "children": [
+              {
+                "node": {
+                  "stx": {
+                    "range": {
+                      "synthetic": false,
+                      "start": { "line": 7, "column": 2 },
+                      "finish": { "line": 8, "column": 7 }
+                    },
+                    "pp": "  unfold double\n  omega",
+                    "kind": "Lean.Parser.Tactic.tacticSeq",
+                    "argKinds": ["Lean.Parser.Tactic.tacticSeq1Indented"]
+                  },
+                  "name": "Lean.Parser.Tactic.tacticSeq",
+                  "goalsBefore": ["n : Nat\n⊢ double n = 2 * n"],
+                  "goalsAfter": []
+                },
+                "kind": "TacticInfo",
+                "children": [
+                  {
+                    "node": {
+                      "stx": {
+                        "range": {
+                          "synthetic": false,
+                          "start": { "line": 7, "column": 2 },
+                          "finish": { "line": 8, "column": 7 }
+                        },
+                        "pp": "  unfold double\n  omega",
+                        "kind": "Lean.Parser.Tactic.tacticSeq1Indented",
+                        "argKinds": ["null"]
+                      },
+                      "name": "Lean.Parser.Tactic.tacticSeq1Indented",
+                      "goalsBefore": ["n : Nat\n⊢ double n = 2 * n"],
+                      "goalsAfter": []
+                    },
+                    "kind": "TacticInfo",
+                    "children": [
+                      {
+                        "node": {
+                          "stx": {
+                            "range": {
+                              "synthetic": false,
+                              "start": { "line": 7, "column": 2 },
+                              "finish": { "line": 7, "column": 15 }
+                            },
+                            "pp": "unfold double",
+                            "kind": "Lean.Parser.Tactic.unfold",
+                            "argKinds": ["unfold", "null", "null"]
+                          },
+                          "name": "Lean.Parser.Tactic.unfold",
+                          "goalsBefore": ["n : Nat\n⊢ double n = 2 * n"],
+                          "goalsAfter": ["n : Nat\n⊢ n + n = 2 * n"]
+                        },
+                        "kind": "TacticInfo",
+                        "children": []
+                      },
+                      {
+                        "node": {
+                          "stx": {
+                            "range": {
+                              "synthetic": false,
+                              "start": { "line": 8, "column": 2 },
+                              "finish": { "line": 8, "column": 7 }
+                            },
+                            "pp": "omega",
+                            "kind": "Lean.Parser.Tactic.omega",
+                            "argKinds": [
+                              "omega",
+                              "Lean.Parser.Tactic.optConfig"
+                            ]
+                          },
+                          "name": "Lean.Parser.Tactic.omega",
+                          "goalsBefore": ["n : Nat\n⊢ n + n = 2 * n"],
+                          "goalsAfter": []
+                        },
+                        "kind": "TacticInfo",
+                        "children": []
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "node": {
+          "stx": {
+            "range": {
+              "synthetic": false,
+              "start": { "line": 11, "column": 46 },
+              "finish": { "line": 12, "column": 19 }
+            },
+            "pp": "by rw [Nat.mul_comm]",
+            "kind": "Lean.Parser.Term.byTactic",
+            "argKinds": ["by", "Lean.Parser.Tactic.tacticSeq"]
+          },
+          "name": "Lean.Parser.Term.byTactic",
+          "goalsBefore": ["a b : Nat\n⊢ a + b = b + a"],
+          "goalsAfter": ["a b : Nat\n⊢ a + b = b + a"]
+        },
+        "kind": "TacticInfo",
+        "children": [
+          {
+            "node": {
+              "stx": {
+                "range": {
+                  "synthetic": false,
+                  "start": { "line": 11, "column": 46 },
+                  "finish": { "line": 11, "column": 48 }
+                },
+                "pp": "<failed to pretty print>",
+                "kind": "by",
+                "argKinds": []
+              },
+              "name": null,
+              "goalsBefore": ["a b : Nat\n⊢ a + b = b + a"],
+              "goalsAfter": ["a b : Nat\n⊢ a + b = b + a"]
+            },
+            "kind": "TacticInfo",
+            "children": [
+              {
+                "node": {
+                  "stx": {
+                    "range": {
+                      "synthetic": false,
+                      "start": { "line": 12, "column": 2 },
+                      "finish": { "line": 12, "column": 19 }
+                    },
+                    "pp": "rw [Nat.mul_comm]",
+                    "kind": "Lean.Parser.Tactic.tacticSeq",
+                    "argKinds": ["Lean.Parser.Tactic.tacticSeq1Indented"]
+                  },
+                  "name": "Lean.Parser.Tactic.tacticSeq",
+                  "goalsBefore": ["a b : Nat\n⊢ a + b = b + a"],
+                  "goalsAfter": ["a b : Nat\n⊢ a + b = b + a"]
+                },
+                "kind": "TacticInfo",
+                "children": [
+                  {
+                    "node": {
+                      "stx": {
+                        "range": {
+                          "synthetic": false,
+                          "start": { "line": 12, "column": 2 },
+                          "finish": { "line": 12, "column": 19 }
+                        },
+                        "pp": "rw [Nat.mul_comm]",
+                        "kind": "Lean.Parser.Tactic.tacticSeq1Indented",
+                        "argKinds": ["null"]
+                      },
+                      "name": "Lean.Parser.Tactic.tacticSeq1Indented",
+                      "goalsBefore": ["a b : Nat\n⊢ a + b = b + a"],
+                      "goalsAfter": ["a b : Nat\n⊢ a + b = b + a"]
+                    },
+                    "kind": "TacticInfo",
+                    "children": [
+                      {
+                        "node": {
+                          "stx": {
+                            "range": {
+                              "synthetic": false,
+                              "start": { "line": 12, "column": 2 },
+                              "finish": { "line": 12, "column": 19 }
+                            },
+                            "pp": "rw [Nat.mul_comm]",
+                            "kind": "Lean.Parser.Tactic.rwSeq",
+                            "argKinds": [
+                              "rw",
+                              "Lean.Parser.Tactic.optConfig",
+                              "Lean.Parser.Tactic.rwRuleSeq",
+                              "null"
+                            ]
+                          },
+                          "name": "Lean.Parser.Tactic.rwSeq",
+                          "goalsBefore": ["a b : Nat\n⊢ a + b = b + a"],
+                          "goalsAfter": ["a b : Nat\n⊢ a + b = b + a"]
+                        },
+                        "kind": "TacticInfo",
+                        "children": [
+                          {
+                            "node": {
+                              "stx": {
+                                "range": {
+                                  "synthetic": false,
+                                  "start": { "line": 12, "column": 6 },
+                                  "finish": { "line": 12, "column": 18 }
+                                },
+                                "pp": "<failed to pretty print>",
+                                "kind": "null",
+                                "argKinds": [
+                                  "Lean.Parser.Tactic.rwRule",
+                                  "missing"
+                                ]
+                              },
+                              "name": "null",
+                              "goalsBefore": ["a b : Nat\n⊢ a + b = b + a"],
+                              "goalsAfter": ["a b : Nat\n⊢ a + b = b + a"]
+                            },
+                            "kind": "TacticInfo",
+                            "children": []
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "node": {
+          "stx": {
+            "range": {
+              "synthetic": false,
+              "start": { "line": 14, "column": 48 },
+              "finish": { "line": 15, "column": 7 }
+            },
+            "pp": "by sorry",
+            "kind": "Lean.Parser.Term.byTactic",
+            "argKinds": ["by", "Lean.Parser.Tactic.tacticSeq"]
+          },
+          "name": "Lean.Parser.Term.byTactic",
+          "goalsBefore": ["n : Nat\n⊢ n * 2 = n + n"],
+          "goalsAfter": []
+        },
+        "kind": "TacticInfo",
+        "children": [
+          {
+            "node": {
+              "stx": {
+                "range": {
+                  "synthetic": false,
+                  "start": { "line": 14, "column": 48 },
+                  "finish": { "line": 14, "column": 50 }
+                },
+                "pp": "<failed to pretty print>",
+                "kind": "by",
+                "argKinds": []
+              },
+              "name": null,
+              "goalsBefore": ["n : Nat\n⊢ n * 2 = n + n"],
+              "goalsAfter": []
+            },
+            "kind": "TacticInfo",
+            "children": [
+              {
+                "node": {
+                  "stx": {
+                    "range": {
+                      "synthetic": false,
+                      "start": { "line": 15, "column": 2 },
+                      "finish": { "line": 15, "column": 7 }
+                    },
+                    "pp": "sorry",
+                    "kind": "Lean.Parser.Tactic.tacticSeq",
+                    "argKinds": ["Lean.Parser.Tactic.tacticSeq1Indented"]
+                  },
+                  "name": "Lean.Parser.Tactic.tacticSeq",
+                  "goalsBefore": ["n : Nat\n⊢ n * 2 = n + n"],
+                  "goalsAfter": []
+                },
+                "kind": "TacticInfo",
+                "children": [
+                  {
+                    "node": {
+                      "stx": {
+                        "range": {
+                          "synthetic": false,
+                          "start": { "line": 15, "column": 2 },
+                          "finish": { "line": 15, "column": 7 }
+                        },
+                        "pp": "sorry",
+                        "kind": "Lean.Parser.Tactic.tacticSeq1Indented",
+                        "argKinds": ["null"]
+                      },
+                      "name": "Lean.Parser.Tactic.tacticSeq1Indented",
+                      "goalsBefore": ["n : Nat\n⊢ n * 2 = n + n"],
+                      "goalsAfter": []
+                    },
+                    "kind": "TacticInfo",
+                    "children": [
+                      {
+                        "node": {
+                          "stx": {
+                            "range": {
+                              "synthetic": false,
+                              "start": { "line": 15, "column": 2 },
+                              "finish": { "line": 15, "column": 7 }
+                            },
+                            "pp": "sorry",
+                            "kind": "Lean.Parser.Tactic.tacticSorry",
+                            "argKinds": ["sorry"]
+                          },
+                          "name": "Lean.Parser.Tactic.tacticSorry",
+                          "goalsBefore": ["n : Nat\n⊢ n * 2 = n + n"],
+                          "goalsAfter": []
+                        },
+                        "kind": "TacticInfo",
+                        "children": []
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "env": 0
+  },
+  "theorems": [
+    {
+      "name": "Demo.double_eq",
+      "axioms": ["propext", "Quot.sound"],
+      "signature": "Demo.double_eq (n : Nat) : Demo.double n = 2 * n"
+    },
+    {
+      "name": "Demo.broken",
+      "axioms": ["sorryAx"],
+      "signature": "Demo.broken (a b : Nat) : a + b = b + a"
+    },
+    {
+      "name": "Demo.unfinished",
+      "axioms": ["sorryAx"],
+      "signature": "Demo.unfinished (n : Nat) : n * 2 = n + n"
+    },
+    {
+      "name": "Demo.cheat",
+      "axioms": ["Demo.magic"],
+      "signature": "Demo.cheat : 1 = 2"
+    }
+  ]
+}

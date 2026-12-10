@@ -56,10 +56,16 @@ export interface ReplCommandResponse {
   infotree?: ReplTacticNode[];
 }
 
-/** `#print axioms` for one theorem. `axioms` is null if Lean didn't answer. */
-export interface TheoremAxioms {
+/**
+ * What Lean reports about one theorem after checking the file.
+ * `axioms`: from `#print axioms`, null if Lean didn't answer (e.g. the theorem
+ * failed to elaborate). `signature`: from `#check`, e.g.
+ * "FormalLab.gauss_sum (n : Nat) : 2 * FormalLab.sumTo n = n * (n + 1)".
+ */
+export interface TheoremReport {
   name: string;
   axioms: string[] | null;
+  signature: string | null;
 }
 
 /**
@@ -74,7 +80,7 @@ export interface LeanCheck {
   /** Wall time of the whole check, container start included. */
   elapsedMs: number;
   response: ReplCommandResponse;
-  axioms: TheoremAxioms[];
+  theorems: TheoremReport[];
 }
 
 /** Runner-level failure (no Docker, timeout, bad request), not a Lean error. */

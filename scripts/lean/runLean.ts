@@ -19,7 +19,7 @@ import type {
   LeanCheck,
   LeanRunnerError,
   ReplCommandResponse,
-  TheoremAxioms,
+  TheoremReport,
 } from "../../src/core/formal/types";
 
 export const LEAN_VERSION = "4.36.0";
@@ -86,12 +86,15 @@ function dockerArgs(name: string): string[] {
 /**
  * The REPL reads JSON requests separated by blank lines and answers each with
  * a JSON object, also separated by blank lines. Request 0 is the user's
- * source (env 0 afterwards); requests 1…n ask `#print axioms` per theorem.
+ * source (env 0 afterwards); then, per theorem, `#print axioms` and `#check`.
  */
 function buildInput(source: string, theorems: string[]): string {
   const requests: object[] = [{ cmd: source, infotree: "original" }];
   for (const name of theorems)
-    requests.push({ cmd: `#print axioms ${name}`, env: 0 });
+    requests.push(
+      { cmd: `#print axioms ${name}`, env: 0 },
+      { cmd: `#check ${name}`, env: 0 },
+    );
   return requests.map((r) => JSON.stringify(r)).join("\n\n") + "\n\n";
 }
 
@@ -203,10 +206,20 @@ export async function runLean(
     throw new RunnerFailure("internal", `Lean REPL: ${first.message}`);
   }
 
-  const axioms: TheoremAxioms[] = theorems.map((theorem, i) => {
-    const reply = replies[i + 1] as ReplCommandResponse | undefined;
-    const text = reply?.messages?.map((m) => m.data).join("\n") ?? "";
-    return { name: theorem, axioms: parseAxiomsMessage(text) };
+  const textOf = (i: number) =>
+    (replies[i] as ReplCommandResponse | undefined)?.messages
+      ?.map((m) => m.data)
+      .join("\n") ?? "";
+  const reports: TheoremReport[] = theorems.map((theorem, i) => {
+    const signature = textOf(2 * i + 2)
+      .replace(/\s+/g, " ")
+      .trim();
+    return {
+      name: theorem,
+      axioms: parseAxiomsMessage(textOf(2 * i + 1)),
+      // An unknown name answers with an error, not "name … : type".
+      signature: signature.startsWith(theorem) ? signature : null,
+    };
   });
 
   return {
@@ -214,6 +227,6 @@ export async function runLean(
     source,
     elapsedMs: Math.round(performance.now() - started),
     response: first,
-    axioms,
+    theorems: reports,
   };
 }
