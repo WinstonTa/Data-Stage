@@ -1,21 +1,24 @@
 # 🏁 Data Stage
 
 > Interactive data visualizations in the browser: animated bar chart races,
-> friend graphs, 3D cities and code terrain. No server, no uploads.
+> friend graphs, 3D cities, code terrain and Lean-checked proofs. No server,
+> no uploads.
 
-Data Stage is a client-only web app with four workspaces, switched from the
-tabs at the top of each page:
+Data Stage is a client-only web app with six workspaces, switched from the
+tabs at the top of each page (the Formal Lab studios are under **More**):
 
-| Workspace               | Route      | What it does                                                                         |
-| :---------------------- | :--------- | :----------------------------------------------------------------------------------- |
-| **Bar race**            | `/race`    | Wide CSV → editable table → 60 fps animated bar chart race → 1080p MP4 or PNG export |
-| **Friend graph**        | `/graph`   | Discord friend edge list → force-directed network with groups, bridges and metrics   |
-| **City 3D** (beta)      | `/city`    | Every OpenStreetMap building and road as a clickable 3D entity with a stable id      |
-| **Code terrain** (beta) | `/erosion` | A git repository as living 3D terrain: activity lifts files, neglect erodes them     |
+| Workspace                       | Route              | What it does                                                                         |
+| :------------------------------ | :----------------- | :----------------------------------------------------------------------------------- |
+| **Bar race**                    | `/race`            | Wide CSV → editable table → 60 fps animated bar chart race → 1080p MP4 or PNG export |
+| **Friend graph**                | `/graph`           | Discord friend edge list → force-directed network with groups, bridges and metrics   |
+| **City 3D** (beta)              | `/city`            | Every OpenStreetMap building and road as a clickable 3D entity with a stable id      |
+| **Code terrain** (beta)         | `/erosion`         | A git repository as living 3D terrain: activity lifts files, neglect erodes them     |
+| **Math Proof Studio** (beta)    | `/formal-lab`      | Lean 4 proofs, checked by Lean and typeset as a paper; LaTeX export                  |
+| **Code Spec Playground** (beta) | `/formal-lab/code` | An implementation proved equal to its spec; `#eval` drawn as diagrams and charts     |
 
 Everything runs in your browser. Files you drop in never leave the machine
 (the only network calls are City 3D's map tiles and live OpenStreetMap
-fetches).
+fetches, plus the Formal Lab's optional Lean runner on your own machine).
 
 ## ⚡ Bar Race Features
 
@@ -198,6 +201,36 @@ folders become islands and related files merge into ridges.
   lockfiles, changelogs and vendored files are skipped; up to 3,000 of the
   most-changed files are shown.
 
+## ∑ Formal Lab (`/formal-lab`, experimental)
+
+Two studios for [Lean 4](https://lean-lang.org) proofs, under **More** in the
+navigation bar. Lean checks every claim: nothing is marked verified unless Lean
+accepted the exact text on screen with no errors, no `sorry` and only the
+standard axioms.
+
+- **Math Proof Studio** (`/formal-lab`): write a proof on the left and read it
+  typeset as a paper on the right: definitions, theorem statements, and each
+  tactic step with the goal before and after. Click a step to jump to its
+  source. Copy the LaTeX or download a `.tex` file. Type `\forall`, `\le`,
+  `\N` and so on for ∀, ≤, ℕ.
+- **Code Spec Playground** (`/formal-lab/code`): a simple specification and a
+  fast implementation side by side, with the theorems that prove they agree.
+  `#eval` output is drawn as a state-machine diagram you can step through, or
+  as a step-count chart.
+
+Six examples ship with recorded Lean output, so both pages work with no setup.
+To check your own edits, run the local Lean runner (needs
+[Docker](https://www.docker.com)). Each check runs in a fresh container with
+no network access:
+
+```bash
+pnpm lean:image   # once: build the Lean 4.36.0 image
+pnpm lean:serve   # runner on http://127.0.0.1:8787; press Verify or Ctrl+Enter
+```
+
+Core Lean only (no Mathlib). Set `NEXT_PUBLIC_LEAN_RUNNER_URL` to use a runner
+on another port.
+
 ## 🚀 Getting Started
 
 ### Prerequisites
@@ -218,7 +251,8 @@ pnpm dev
 ```
 
 Open [http://localhost:3000](http://localhost:3000) for the landing page; the
-workspaces live at `/race` (bar chart race), `/graph`, `/city` and `/erosion`.
+workspaces live at `/race` (bar chart race), `/graph`, `/city`, `/erosion`,
+`/formal-lab` and `/formal-lab/code`.
 Each workspace loads with sample data, so there's something to look at right
 away.
 
@@ -232,6 +266,9 @@ away.
 | `pnpm typecheck`            | TypeScript check                              |
 | `pnpm lint` / `pnpm format` | ESLint / Prettier                             |
 | `pnpm city:snapshots [id…]` | Regenerate the bundled City 3D snapshots      |
+| `pnpm lean:image`           | Build the Formal Lab's Lean Docker image      |
+| `pnpm lean:serve`           | Local Lean runner for Formal Lab "Verify"     |
+| `pnpm lean:record [id…]`    | Re-record the bundled Lean examples           |
 
 ---
 
