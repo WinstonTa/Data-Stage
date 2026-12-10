@@ -142,6 +142,10 @@ describe("recorded samples", () => {
     const inline = lemma.steps.filter((s) => s.inline);
     expect(inline.length).toBeGreaterThan(0);
     expect(inline.every((s) => s.tactic === "omega")).toBe(true);
+    // A step whose only nested steps are inline still shows its own goal.
+    const withSide = lemma.steps[inline[0].parent!];
+    expect(withSide.inline).toBe(false);
+    expect(withSide.hasChildren).toBe(false);
     expect(
       lemma.steps.find((s) => s.tactic.startsWith("exact ⟨n"))?.goalsBefore[0]
         .caseName,

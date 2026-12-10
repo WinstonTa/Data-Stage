@@ -1,6 +1,12 @@
 "use client";
 
-import { Building2, ChartBarBig, Mountain, Waypoints } from "lucide-react";
+import {
+  Building2,
+  ChartBarBig,
+  Mountain,
+  Sigma,
+  Waypoints,
+} from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { cn } from "@/lib/utils";
@@ -15,9 +21,10 @@ const LINKS = [
     icon: Mountain,
     experimental: true,
   },
+  { href: "/formal-lab", label: "Formal Lab", icon: Sigma, experimental: true },
 ];
 
-/** Switch between the bar-race, friend-graph, city and terrain workspaces. */
+/** Switch between the bar-race, graph, city, terrain and Formal Lab pages. */
 export function AppNav() {
   const pathname = usePathname();
   const active = (href: string) =>

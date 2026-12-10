@@ -103,5 +103,12 @@ describe("changedTokens + highlight", () => {
     expect(out.endsWith("= ( n + 1 ) \\cdot ( n + 1 + 1 )")).toBe(true);
     expect(out).toContain("[");
     expect(changedTokens(after, after).size).toBe(0);
+    // A highlighted argument keeps its space after an upright name.
+    expect(
+      leanToLatex("sumTo n", {
+        highlight: new Set([1]),
+        mark: (x) => `[${x}]`,
+      }),
+    ).toBe("\\operatorname{sumTo} \\, [n]");
   });
 });

@@ -33,7 +33,7 @@ export interface ProofStep {
   range: SourceRange;
   /** Inside a term, e.g. the `by omega` in `exact foo (by omega)`. */
   inline: boolean;
-  /** Has nested steps (cases, a `have … := by` block, …). */
+  /** Has nested block steps (cases, a `have … := by` block, …), not inline ones. */
   hasChildren: boolean;
   goalsBefore: Goal[];
   goalsAfter: Goal[];
@@ -178,7 +178,8 @@ export function extractSteps(
     steps.push(step);
     if (ctx.parent !== null) {
       const parent = steps[ctx.parent];
-      parent.hasChildren = true;
+      // Inline side proofs (`(by omega)`) don't make the parent a block.
+      if (!step.inline) parent.hasChildren = true;
       if (!step.inline && !firstBlockChild.has(ctx.parent))
         firstBlockChild.set(ctx.parent, range.start);
     }

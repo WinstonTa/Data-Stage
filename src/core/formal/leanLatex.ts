@@ -485,15 +485,18 @@ function render(
       latex = ",\\,";
     }
     // Function application: thin space between juxtaposed atoms, except
-    // after an upright name (\operatorname already spaces its argument).
+    // after an upright name (\operatorname already spaces its argument),
+    // unless the argument is highlighted: KaTeX drops that space before an
+    // \htmlClass wrapper.
     if (
       prev &&
       prevLatex &&
       t.spaceBefore &&
       isAtomEnd(prev) &&
       isAtomStart(t) &&
-      !prevLatex.startsWith("\\operatorname") &&
-      !prevLatex.startsWith("\\mathbb")
+      ((!prevLatex.startsWith("\\operatorname") &&
+        !prevLatex.startsWith("\\mathbb")) ||
+        opts.highlight?.has(indices[i]))
     ) {
       out.push("\\,");
     }
