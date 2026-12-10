@@ -1,6 +1,6 @@
 # Data Stage — Handoff Brief
 
-_Last updated 2026-12-09. Read this before touching code; it replaces an hour of repo spelunking._
+_Last updated 2026-12-10 (landing page at `/`, bar race moved to `/race`; Formal Lab added under the nav's More menu). Read this before touching code; it replaces an hour of repo spelunking._
 
 ## 1. What this is
 
@@ -87,6 +87,8 @@ Data-Stage/
 ├── docs/HANDOFF.md              ← you are here
 ├── README.md                    User-facing docs (CSV format, scripts, browser support)
 ├── next.config.ts               output:'export', images.unoptimized
+├── vercel.json                  framework nextjs; security headers; cache headers for /fonts,
+│                                /cities, /formal. Set NEXT_PUBLIC_SITE_URL once a custom domain exists.
 ├── vitest.config.mts            node env, alias @ → src, tests = src/**/*.test.ts
 ├── components.json              shadcn config (style radix-nova, neutral base)
 ├── .claude/launch.json          "dev" config for the in-app browser (pnpm dev on :3000)
@@ -106,11 +108,19 @@ Data-Stage/
 │                                src/data/formalExamples.ts or changing the Lean version.
 └── src/
     ├── app/
-    │   ├── layout.tsx           Geist UI font vars, <TooltipProvider>, metadata
-    │   ├── globals.css          Tailwind + shadcn tokens + @font-face "Inter Chart"
-    │   ├── page.tsx             <ErrorBoundary><Workspace/></ErrorBoundary>
+    │   ├── layout.tsx           Geist + Big Shoulders (display) font vars, <TooltipProvider>,
+    │   │                        site metadata (metadataBase from src/lib/site.ts, title template
+    │   │                        "%s · Data Stage", Open Graph / Twitter)
+    │   ├── globals.css          Tailwind + shadcn tokens + landing tokens (house, footlight, paper,
+    │   │                        haze) + @font-face "Inter Chart"
+    │   ├── page.tsx             Landing page (server component, static). Hero = LiveRace.
+    │   ├── race/page.tsx        Bar race workspace: <ErrorBoundary><Workspace/></ErrorBoundary>
+    │   │                        (moved from `/` on 2026-12-10)
     │   ├── formal-lab/page.tsx  Math Proof Studio: <FormalLabWorkspace studio="math"/>
-    │   └── formal-lab/code/page.tsx  Code Spec Playground: <FormalLabWorkspace studio="code"/>
+    │   ├── formal-lab/code/page.tsx  Code Spec Playground: <FormalLabWorkspace studio="code"/>
+    │   ├── icon.svg / opengraph-image.tsx / robots.ts / sitemap.ts   Static metadata routes.
+    │   │                        The OG image fetches Big Shoulders TTF from Google Fonts at build
+    │   │                        time (falls back to the built-in font offline).
     │
     ├── core/                    ★ PURE. Unit-tested. Shared by preview + worker.
     │   ├── types.ts             Entity (+sourceRow), Dataset, Grid, ColumnMapping, HealthWarning,
@@ -278,6 +288,8 @@ Data-Stage/
     │   ├── leanRunner.ts        LEAN_RUNNER_URL (NEXT_PUBLIC_LEAN_RUNNER_URL, default 127.0.0.1:8787),
     │   │                        runnerHealth, verifyOnRunner(source, signal), loadRecording(id)
     │   ├── download.ts          downloadBlob(blob, name), baseName(fileName)
+    │   ├── site.ts              SITE_URL (NEXT_PUBLIC_SITE_URL → VERCEL_PROJECT_PRODUCTION_URL →
+    │   │                        localhost), SITE_NAME, SITE_DESCRIPTION, ROUTES (sitemap)
     │   └── utils.ts             cn() re-export (shadcn)
     │
     ├── data/
@@ -296,9 +308,15 @@ Data-Stage/
     │
     └── components/
         ├── ErrorBoundary.tsx    Class boundary with "Try again" / "Reset project"
-        ├── AppNav.tsx           next/link tabs: Bar race, Friend graph, City 3D, Code terrain,
+        ├── AppNav.tsx           next/link tabs: Bar race (/race), Friend graph, City 3D, Code terrain,
         │                        then a "More" dropdown (shadcn dropdown-menu) with the two Formal Lab
         │                        studios. The menu portals to <body>, so it copies `dark` from the nav.
+        │                        Each workspace's "Data Stage" title links back to the landing page.
+        ├── landing/             Landing page parts. LiveRace = the real frameAt + renderFrame playing
+        │                        the sample on a loop (ssr:false via HeroStage; pauses off screen,
+        │                        starts paused on the last period under prefers-reduced-motion).
+        │                        StageArt = seeded build-time SVGs (CsvPreview, GraphArt, CityArt,
+        │                        TerrainArt), no client JS.
         ├── ui/                  shadcn generated: button dialog input label slider select tabs alert
         │                        tooltip popover progress switch table badge separator scroll-area
         ├── workspace/

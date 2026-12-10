@@ -3,7 +3,7 @@ import { ErrorBoundary } from "@/components/ErrorBoundary";
 import { ErosionWorkspace } from "@/components/erosion/ErosionWorkspace";
 
 export const metadata: Metadata = {
-  title: "Code terrain · Data Stage",
+  title: "Code terrain",
   description:
     "Experimental: a repository as 3D terrain. Commits raise files, neglect erodes them below a relevance water table.",
 };

@@ -10,6 +10,7 @@
   --font-sans: var(--font-sans);
   --font-mono: var(--font-geist-mono);
   --font-heading: var(--font-sans);
+  --font-display: var(--font-big-shoulders);
   --color-sidebar-ring: var(--sidebar-ring);
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
@@ -46,6 +47,16 @@
   --radius-2xl: calc(var(--radius) * 1.8);
   --radius-3xl: calc(var(--radius) * 2.2);
   --radius-4xl: calc(var(--radius) * 2.6);
+}
+
+/* Landing page ("the house"): stage lights down, one warm footlight. */
+@theme {
+  --color-house: #17132e;
+  --color-house-deep: #120f25;
+  --color-house-raised: #221c45;
+  --color-footlight: #ffc861;
+  --color-paper: #f4f1ff;
+  --color-haze: #aea8d0;
 }
 
 :root {

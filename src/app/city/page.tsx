@@ -3,7 +3,7 @@ import { ErrorBoundary } from "@/components/ErrorBoundary";
 import { CityWorkspace } from "@/components/city/CityWorkspace";
 
 export const metadata: Metadata = {
-  title: "City 3D · Data Stage",
+  title: "City 3D",
   description:
     "Experimental: explore a city's buildings and roads as clickable 3D entities.",
 };

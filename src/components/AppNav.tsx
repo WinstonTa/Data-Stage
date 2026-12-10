@@ -28,7 +28,7 @@ interface NavLink {
 }
 
 const LINKS: NavLink[] = [
-  { href: "/", label: "Bar race", icon: ChartBarBig },
+  { href: "/race", label: "Bar race", icon: ChartBarBig },
   { href: "/graph", label: "Friend graph", icon: Waypoints },
   { href: "/city", label: "City 3D", icon: Building2, experimental: true },
   {
@@ -74,8 +74,7 @@ function Beta() {
 /** Switch between the workspaces; the Formal Lab studios sit under "More". */
 export function AppNav() {
   const pathname = usePathname().replace(/(.)\/$/, "$1");
-  const active = (href: string) =>
-    href === "/" ? pathname === "/" : pathname.startsWith(href);
+  const active = (href: string) => pathname.startsWith(href);
   const inMore = MORE.some((l) => l.href === pathname);
 
   // The menu portals to <body>, outside any `dark` wrapper: copy the theme
