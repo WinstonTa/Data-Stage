@@ -32,7 +32,6 @@ export interface WorkspaceState {
 export type RunnerStatus = "unknown" | "probing" | "up" | "down";
 
 export interface FormalStore {
-  tab: FormalWorkspace;
   math: WorkspaceState;
   code: WorkspaceState;
   runner: {
@@ -46,7 +45,6 @@ export interface FormalStore {
     range: SourceRange;
     nonce: number;
   } | null;
-  setTab: (tab: FormalWorkspace) => void;
   patch: (ws: FormalWorkspace, patch: Partial<WorkspaceState>) => void;
   setRunner: (runner: FormalStore["runner"]) => void;
   revealRange: (ws: FormalWorkspace, range: SourceRange) => void;
@@ -65,12 +63,10 @@ function initial(ws: FormalWorkspace): WorkspaceState {
 }
 
 export const useFormalStore = create<FormalStore>((set) => ({
-  tab: "math",
   math: initial("math"),
   code: initial("code"),
   runner: { status: "unknown" },
   reveal: null,
-  setTab: (tab) => set({ tab }),
   patch: (ws, patch) => set((s) => ({ [ws]: { ...s[ws], ...patch } })),
   setRunner: (runner) => set({ runner }),
   revealRange: (workspace, range) =>

@@ -1,6 +1,6 @@
 # Data-Stage
 
-Interactive data visualizations: bar chart races, friend graphs, 3D cities and code terrain.
+Interactive data visualizations: bar chart races, friend graphs, 3D cities and code terrain, plus a Formal Lab of Lean-checked proofs.
 
 # 🏁 Data Stage
 
@@ -189,6 +189,36 @@ folders become islands and related files merge into ridges.
   Drop `vite-history.txt` on the terrain. Fixes are read from commit subjects;
   lockfiles, changelogs and vendored files are skipped; up to 3,000 of the
   most-changed files are shown.
+
+## ∑ Formal Lab (`/formal-lab`, experimental)
+
+Two studios for [Lean 4](https://lean-lang.org) proofs, under **More** in the
+navigation bar. Lean checks every claim: nothing is marked verified unless Lean
+accepted the exact text on screen with no errors, no `sorry` and only the
+standard axioms.
+
+- **Math Proof Studio** (`/formal-lab`): write a proof on the left and read it
+  typeset as a paper on the right: definitions, theorem statements, and each
+  tactic step with the goal before and after. Click a step to jump to its
+  source. Copy the LaTeX or download a `.tex` file. Type `\forall`, `\le`,
+  `\N` and so on for ∀, ≤, ℕ.
+- **Code Spec Playground** (`/formal-lab/code`): a simple specification and a
+  fast implementation side by side, with the theorems that prove they agree.
+  `#eval` output is drawn as a state-machine diagram you can step through, or
+  as a step-count chart.
+
+Six examples ship with recorded Lean output, so both pages work with no setup.
+To check your own edits, run the local Lean runner (needs
+[Docker](https://www.docker.com)). Each check runs in a fresh container with
+no network access:
+
+```bash
+pnpm lean:image   # once: build the Lean 4.36.0 image
+pnpm lean:serve   # runner on http://127.0.0.1:8787; press Verify or Ctrl+Enter
+```
+
+Core Lean only (no Mathlib). Set `NEXT_PUBLIC_LEAN_RUNNER_URL` to use a runner
+on another port.
 
 ## 🚀 Getting Started
 
