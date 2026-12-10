@@ -9,8 +9,8 @@ _Last updated 2026-12-10. Read this before touching code; it replaces an hour of
 ### Where things stand (2026-12-10)
 
 - **Everything is on `main`.** PR #5 (merged 2026-12-09, merge commit `d6fffcd`) brought in City 3D, Code terrain v1, the git log importer and the Data Race → Data Stage rename. All four workspaces are live on `main`; `pnpm test` (200 tests, 20 files), `typecheck`, `lint` and `build` pass there.
-- **Open PR:** #6 `docs/code-terrain-summary` → `main`. It adds `CODE_TERRAIN_SUMMARY.md`, and this HANDOFF/README refresh. Docs only.
-- **Closed without merging:** PR #4 (the first try at #5, closed at Winston's request and reopened as #5).
+- **No open PRs.** The docs branch `docs/code-terrain-summary` (adds `CODE_TERRAIN_SUMMARY.md` and this HANDOFF/README refresh) is pushed but not on `main`: its PR #6 was closed without merging, and Winston chose to leave it closed. Don't reopen it or open a replacement unless asked.
+- **Closed without merging:** PR #4 (the first try at #5, closed at Winston's request and reopened as #5) and PR #6 (above).
 - **Feature branches already merged into `main`** (safe to delete, but only if Winston asks): `feature/mvp`, `fix/data_input`, `feature/graphview`, `experiment/city_entity_3D`, `experiment/semantic_erosion`. Tags: `Release`, `Release_v1.1.0`.
 - **GitHub repo:** `WinstonTa/Data-Stage` (renamed from `Data-Race`; GitHub redirects the old name). The local `origin` may still point at `git@github.com:WinstonTa/Data-Race.git`; `git remote set-url origin https://github.com/WinstonTa/Data-Stage.git` fixes it if Winston agrees.
 - **Not done yet:** Vercel deploy (never confirmed), Firefox/Safari testing, and a real-world Discord export at scale. See §6 "Not verified" and §8.
